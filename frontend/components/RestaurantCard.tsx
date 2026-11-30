@@ -1,6 +1,6 @@
 "use client";
 // 推薦結果卡片：店名、一行狀態、重要警示永遠留在表面，其餘細節收在「查看原因」
-// 安全鐵律：未知過敏原或重要警示絕對不可藏在摺疊區；任何地方絕不出現「安全」字樣。
+// 安全鐵律：未知項目或重要警示絕對不可藏在摺疊區；任何地方絕不出現「安全」字樣。
 import {
   AlertTriangle,
   CheckCircle2,
@@ -32,7 +32,6 @@ const LEVEL_STYLE = {
 const LEVEL_TEXT = { critical: "重要", high: "注意", normal: "提醒" } as const;
 const KINDS: [ReportKind, string][] = [
   ["wrong_info", "資訊有誤"],
-  ["allergic_reaction", "吃了出現過敏反應"],
   ["closed", "歇業 / 搬遷"],
   ["other", "其他"],
 ];

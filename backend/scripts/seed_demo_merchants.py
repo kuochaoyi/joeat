@@ -28,7 +28,7 @@ SCENARIOS = [
     ("demo-duck", "鴨肉珍", "phone_callback", "owner", "verified, nothing declared yet: open the link and fill the form"),
     ("demo-borage", "The Borage 琉璃苣", None, None, "invited but NOT verified: the merchant must wait; the reviewer must verify"),
     ("demo-ayin", "阿英排骨飯", "onsite_visit", "manager", "submitted, clean: ready to publish"),
-    ("demo-guo", "郭家肉粽", "phone_callback", "owner", "submitted, CONTRADICTS third-party evidence (peanut zongzi)"),
+    ("demo-guo", "郭家肉粽", "phone_callback", "owner", "submitted, CONTRADICTS third-party evidence (pork zongzi)"),
     ("demo-tian", "田記豆漿", "official_channel_message", "staff", "basic verification: its absence claims can only be 'possible'"),
     ("demo-jiu", "九記 鹽埕食糖水", "phone_callback", "owner", "sent back for more information"),
     ("demo-dagou", "大溝頂虱目魚米粉湯", "official_menu_review", "owner", "already published (visible to the engine in demo mode)"),
@@ -67,17 +67,17 @@ def main() -> int:
             svc.submit_declaration(db, ACTOR, d, "owner", today - timedelta(days=3), "attest-v0-draft")
         return d
 
-    declare("demo-ayin", {"sesame": ("absent_entire_menu", "confirmed_none", "專用炸鍋"), "soy": ("absent_entire_menu", "possible"), "pork": ("present_in_most_dishes", "unknown")}, menu=MENU)
-    declare("demo-guo", {"peanut": ("absent_entire_menu", "confirmed_none"), "pork": ("present_in_most_dishes", "unknown")}, menu=MENU)
-    declare("demo-tian", {"egg": ("absent_entire_menu", "confirmed_none"), "vegetarian": ("offered", "unknown")})
-    d_jiu = declare("demo-jiu", {"tree_nut": ("absent_entire_menu", "confirmed_none"), "sesame": ("absent_entire_menu", "unknown")})
+    declare("demo-ayin", {"beef": ("absent_entire_menu", "confirmed_none", "專用鍋具"), "seafood": ("absent_entire_menu", "possible"), "pork": ("present_in_most_dishes", "unknown")}, menu=MENU)
+    declare("demo-guo", {"pork": ("absent_entire_menu", "confirmed_none"), "beef": ("present_in_some_dishes", "unknown")}, menu=MENU)
+    declare("demo-tian", {"raw_food": ("absent_entire_menu", "confirmed_none"), "vegetarian": ("offered", "unknown")})
+    d_jiu = declare("demo-jiu", {"offal": ("absent_entire_menu", "confirmed_none"), "seafood": ("absent_entire_menu", "unknown")})
     svc.review(db, REVIEWER, d_jiu, "needs_info", "DEMO: 請附上最新菜單連結")
-    d = declare("demo-dagou", {"milk": ("absent_entire_menu", "confirmed_none"), "seafood": ("present_in_most_dishes", "unknown")}, menu=MENU)
+    d = declare("demo-dagou", {"beef": ("absent_entire_menu", "confirmed_none"), "seafood": ("present_in_most_dishes", "unknown")}, menu=MENU)
     svc.publish(db, REVIEWER, d, False)
-    d = declare("demo-laocai", {"egg": ("absent_entire_menu", "confirmed_none")}, menu=MENU)
+    d = declare("demo-laocai", {"raw_food": ("absent_entire_menu", "confirmed_none")}, menu=MENU)
     svc.publish(db, REVIEWER, d, False)
     rid = db.execute(text("SELECT restaurant_id FROM merchant.claim WHERE claim_id = :c"), {"c": claims["demo-laocai"]}).scalar()
-    svc.create_incident(db, REVIEWER, rid, "allergic_reaction", None, "DEMO: 示範用的假通報")
+    svc.create_incident(db, REVIEWER, rid, "wrong_info", None, "DEMO: 示範用的假通報")
 
     base = "http://localhost:3000"
     print("DEMO merchants created (all fake). Merchant links:")

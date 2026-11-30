@@ -5,15 +5,13 @@ Meeting-point coordinates come from OpenStreetMap transit stations (data/raw/osm
 """
 
 ATTRIBUTE_GROUPS = [
-    ("ingredients", "不吃的食材", ["beef", "pork", "seafood", "shellfish", "offal", "raw_food"]),
-    ("allergens", "過敏原", ["peanut", "tree_nut", "milk", "egg", "sesame", "soy", "gluten"]),
+    ("ingredients", "不吃的食材", ["beef", "pork", "seafood", "offal", "raw_food"]),
     ("diets", "飲食需求", ["vegetarian", "vegan", "halal", "gluten_free"]),
 ]
 # Group needs the HOST chooses for the whole session (not any member's private constraint): session flag -> (attribute, soft).
 # soft = a refusal is only a warning; otherwise a restaurant that explicitly refuses is excluded (unknown is always just a warning).
 GROUP_NEEDS = {"needs_pets": ("pets_allowed", False), "needs_kids": ("kid_friendly", True)}
 NEED_ATTRIBUTES = {code for code, _ in GROUP_NEEDS.values()}
-ALLERGEN_CODES = {"peanut", "tree_nut", "milk", "egg", "sesame", "soy", "gluten", "shellfish"}
 
 # 15 chips (歐式 added after user testing; 義式 is its child, so choosing 歐式 also matches Italian places); value = (ref.cuisine_tag, label shown)
 CUISINE_CHIPS = [

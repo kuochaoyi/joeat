@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
-FORBIDDEN_WORDS = ("安全", "保證", "100%", "無過敏原", "零過敏")
+FORBIDDEN_WORDS = ("安全", "保證", "100%")
 
 ATTESTATION_VERSION = "attest-v0-draft"
 ATTESTATION_TEXT = (
@@ -18,9 +18,6 @@ LEGAL_REVIEW = {"status": "pending", "note": "切結文字尚未經法務審閱�
 
 # attribute -> (name shown to merchants, examples in parentheses)
 LABELS = {
-    "peanut": ("花生", "花生粉、花生醬、花生油"), "tree_nut": ("堅果", "核桃、杏仁、腰果、榛果"), "shellfish": ("甲殼類與貝類", "蝦、蟹、貝類"),
-    "milk": ("牛奶與乳製品", "奶油、起司、鮮奶"), "egg": ("蛋", "蛋製品、美乃滋"), "sesame": ("芝麻", "芝麻粉、芝麻醬"),
-    "soy": ("大豆", "豆漿、豆腐、豆花、醬油"), "gluten": ("含麩質穀物", "小麥、大麥、裸麥"),
     "beef": ("牛肉", "含牛肉湯底"), "pork": ("豬肉", "含豬油、豬骨湯底"), "seafood": ("海鮮", "魚類、蝦蟹貝類"),
     "offal": ("內臟", "下水、豬舌、豬腦"), "raw_food": ("生食", "生魚片、生蛋、半熟食"),
     "pets_allowed": ("可攜寵物入內", "室內座位；只有戶外座位可以，請在備註說明"), "kid_friendly": ("親子友善", "有兒童座椅或兒童餐"),
@@ -28,8 +25,7 @@ LABELS = {
     "halal": ("清真", "有認證請填認證編號"), "gluten_free": ("無麩質", "請在備註說明如何避免交叉接觸"),
 }
 SECTIONS = [
-    ("allergens", "過敏原", ["peanut", "tree_nut", "shellfish", "milk", "egg", "sesame", "soy", "gluten"]),
-    ("ingredients", "其他食材", ["beef", "pork", "seafood", "offal", "raw_food"]),
+    ("ingredients", "不吃的食材", ["beef", "pork", "seafood", "offal", "raw_food"]),
     ("diets", "飲食需求", ["vegetarian", "vegan", "halal", "gluten_free"]),
     ("needs", "入座需求", ["pets_allowed", "kid_friendly"]),
 ]

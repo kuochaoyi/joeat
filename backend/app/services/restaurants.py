@@ -42,7 +42,7 @@ def get_detail(db: Session, restaurant_id: uuid.UUID) -> dict:
     if r.active_status == "unverified":
         notes.append("營業狀態未驗證。")
     if not any(a["state"] == "CONFIRMED_ABSENT" for a in attributes):
-        notes.append("目前沒有任何過敏原或飲食項目有第一手的「確認不含」資料；沒有列出的項目代表資料不足，不代表安全。")
+        notes.append("目前沒有任何飲食項目有第一手的「確認不含」資料；沒有列出的項目代表資料不足，不代表安全。")
     return {
         "restaurant_id": r.restaurant_id, "name": r.canonical_name, "address": r.canonical_address, "phone": r.phone, "lat": r.lat, "lon": r.lon,
         "district": r.district, "cuisines": cuisines, "active_status": r.active_status, "pool_status": r.pool_status,

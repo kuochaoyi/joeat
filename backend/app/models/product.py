@@ -49,7 +49,6 @@ class Participant(Base):
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     constraints_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # migration 0002
     preferences_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # migration 0002
-    strict_allergy: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))   # migration 0005
     diet_type: Mapped[str | None] = mapped_column(Text)                                                    # migration 0010: 3-letter dining type; never used by the engine
 
 

@@ -56,7 +56,7 @@ def create_report(db: Session, restaurant_id: uuid.UUID, body: ReportIn) -> Rest
 
 
 # ---------------------------------------------------------------- reviewer side (/ops/reports)
-INCIDENT_SEVERITY = {"allergic_reaction": "allergic_reaction", "wrong_info": "wrong_info", "closed": "other", "other": "other"}
+INCIDENT_SEVERITY = {"wrong_info": "wrong_info", "closed": "other", "other": "other"}
 
 
 def list_reports(db: Session, status: str | None) -> list[dict]:
@@ -89,7 +89,7 @@ def dismiss_report(db: Session, actor: str, report_id: int, note: str) -> dict:
 
 
 def escalate_report(db: Session, actor: str, report_id: int, note: str) -> dict:
-    """Turns the report into a merchant incident. For allergic_reaction / wrong_info that suspends the restaurant's positive claims at once."""
+    """將使用者回報轉為商家事故；wrong_info 會立即暫停該店的正向聲明。"""
     from app.services import merchant as merchant_svc          # late import: the merchant service pulls in the whole declaration lifecycle
     r = _open_report(db, report_id)
     incident = merchant_svc.create_incident(db, actor, r.restaurant_id, INCIDENT_SEVERITY[r.kind], r.attribute_code,

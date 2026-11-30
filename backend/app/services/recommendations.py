@@ -75,13 +75,11 @@ def load_engine_input(db: Session, session: DiningSession) -> tuple[EngineInput,
     reasons = db.scalars(select(ConstraintReason)).all()
     reason_risk = {r.reason: r.min_risk_level for r in reasons}
     reason_class = {r.reason: r.constraint_class for r in reasons}
-    strict = {p.participant_id for p in people if p.strict_allergy}
-
     cons = db.scalars(select(ParticipantHardConstraint).where(ParticipantHardConstraint.participant_id.in_(pids))).all() if pids else []
-    constraints = [Constraint(str(x.participant_id), x.attribute_code, x.reason, x.participant_id in strict) for x in cons]
+    constraints = [Constraint(str(x.participant_id), x.attribute_code, x.reason) for x in cons]
     if pids:
         rep = str(min(pids))                      # the needs are the GROUP's, shown without any name; they just need a participant row to hang the stored checks on
-        constraints += [Constraint(rep, code, "unspecified", False, soft) for flag, (code, soft) in GROUP_NEEDS.items() if getattr(session, flag)]
+        constraints += [Constraint(rep, code, "unspecified", soft) for flag, (code, soft) in GROUP_NEEDS.items() if getattr(session, flag)]
     prefs: dict[str, dict[str, str]] = {str(p.participant_id): {} for p in people}      # everyone counts, even without preferences
     for x in (db.scalars(select(ParticipantPreference).where(ParticipantPreference.participant_id.in_(pids))).all() if pids else []):
         prefs[str(x.participant_id)][x.cuisine_tag] = x.stance
@@ -128,7 +126,7 @@ def persist(db: Session, session: DiningSession, inp: EngineInput, out: EngineOu
     run_id = uuid.uuid4()
     now = datetime.now(timezone.utc)
     db.add(RecommendationRun(run_id=run_id, session_id=session.session_id, scoring_version=inp.config.version,
-                            config_snapshot={**inp.config.raw, "run_options": {"strict_mode": any(c.strict for c in inp.constraints)}},
+                            config_snapshot=inp.config.raw,
                              data_snapshot_at=now, pool_size=len(out.candidates), excluded_count=len(out.excluded), eligible_count=len(out.eligible), completed_at=now))
     db.flush()
     comp_rows: list[RecommendationScoreComponent] = []
@@ -227,5 +225,4 @@ def build_response(db: Session, session: DiningSession, run_id: uuid.UUID, inclu
         "participants": sess.participant_count(db, session.session_id), "party_size": session.party_size, "pool_size": run.pool_size,
         "excluded_count": run.excluded_count, "eligible_count": run.eligible_count, "top3": items, "excluded": excluded,
         "test_evidence_enabled": get_settings().allow_test_evidence,
-        "strict_mode": bool((run.config_snapshot or {}).get("run_options", {}).get("strict_mode")),
     }

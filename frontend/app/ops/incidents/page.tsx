@@ -14,7 +14,7 @@ function Incidents() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [rests, setRests] = useState<Rest[]>([]);
   const [pick, setPick] = useState("");
-  const [severity, setSeverity] = useState("allergic_reaction");
+  const [severity, setSeverity] = useState("wrong_info");
   const [desc, setDesc] = useState("");
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => ops<{ incidents: Incident[] }>("/incidents").then((r) => setRows(r.incidents)).catch((e) => setError(e.message)), []);
@@ -30,7 +30,7 @@ function Incidents() {
         <h3 style={{ marginTop: 0 }}>登錄事故（會立即暫停該店的正向聲明）</h3>
         <div className="row">
           <div><label htmlFor="p">餐廳</label><select id="p" value={pick} onChange={(e) => setPick(e.target.value)}>{rests.map((r) => <option key={r.restaurant_id} value={r.restaurant_id}>{r.canonical_name}</option>)}</select></div>
-          <div><label htmlFor="s">類型</label><select id="s" value={severity} onChange={(e) => setSeverity(e.target.value)}><option value="allergic_reaction">過敏反應</option><option value="wrong_info">資訊錯誤</option><option value="other">其他</option></select></div>
+          <div><label htmlFor="s">類型</label><select id="s" value={severity} onChange={(e) => setSeverity(e.target.value)}><option value="wrong_info">資訊錯誤</option><option value="other">其他</option></select></div>
         </div>
         <label htmlFor="d">說明</label><input id="d" value={desc} onChange={(e) => setDesc(e.target.value)} />
         <button className="primary" style={{ marginTop: 10 }} disabled={!pick} onClick={() => act(() => post("/incidents", { restaurant_id: pick, severity, description: desc || null }))}>登錄</button>

@@ -265,7 +265,7 @@ export default function SessionHub() {
           href={`/s/${id}/constraints`}
           icon="🛡"
           title="我的限制"
-          sub={cDone ? "已填寫，點一下可修改" : "過敏、不吃、宗教（必答）"}
+          sub={cDone ? "已填寫，點一下可修改" : "不吃食材、飲食規範（必答）"}
           done={cDone}
           badgeText="第一步"
           testid="step-constraints"

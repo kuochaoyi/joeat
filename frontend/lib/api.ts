@@ -74,8 +74,8 @@ export const getProgress = (id: string, participantId?: string | null) =>
   api<Progress>(`/sessions/${id}/progress${participantId ? `?participant_id=${participantId}` : ""}`);
 export const getParticipant = (pid: string) => api<Participant>(`/participants/${pid}`);
 
-export const submitConstraints = (pid: string, items: { attribute_code: string; reason?: string }[], strictAllergy = false, budget: number | null = null) =>
-  post<{ saved: number; participant: Participant }>(`/participants/${pid}/constraints`, { items, strict_allergy: strictAllergy, budget_max_per_person: budget });
+export const submitConstraints = (pid: string, items: { attribute_code: string; reason?: string }[], budget: number | null = null) =>
+  post<{ saved: number; participant: Participant }>(`/participants/${pid}/constraints`, { items, budget_max_per_person: budget });
 export const putNeeds = (sid: string, pid: string, needsPets: boolean, needsKids: boolean) =>
   put<{ needs_pets: boolean; needs_kids: boolean }>(`/sessions/${sid}/needs`, { participant_id: pid, needs_pets: needsPets, needs_kids: needsKids });
 export const getDietMeta = () => api<DietMeta>("/meta/diet-types");
@@ -93,7 +93,7 @@ export const putBallot = (voteId: string, pid: string, scores: { restaurant_id: 
   put<Vote>(`/votes/${voteId}/ballot`, { participant_id: pid, scores });
 export const closeVote = (voteId: string, pid: string) => post<Vote>(`/votes/${voteId}/close`, { participant_id: pid });
 
-export type ReportKind = "wrong_info" | "allergic_reaction" | "closed" | "other";
+export type ReportKind = "wrong_info" | "closed" | "other";
 export const reportRestaurant = (restaurantId: string, data: { participant_id: string; kind: ReportKind; attribute_code?: string; note?: string }) =>
   post<{ report_id: number; message: string }>(`/restaurants/${restaurantId}/reports`, data);
 export const submitPreferences = (pid: string, items: { cuisine_tag: string; stance: Stance }[]) =>

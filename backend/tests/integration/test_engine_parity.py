@@ -50,9 +50,9 @@ def test_python_and_sql_engines_agree_on_a_messy_scenario(client, db, uniq):
     s = client.post("/sessions", json={"title": "messy", "party_size": 4, "location_preset": "pier2_dayi"}).json()["session_id"]
     ids = [client.post(f"/sessions/{s}/participants", json={"line_user_id": f"{uniq}-{i}", "label": str(i)}).json()["participant_id"] for i in range(4)]
     plan = [
-        ([{"attribute_code": "pork"}, {"attribute_code": "offal", "reason": "allergy"}], [("中式", "love"), ("甜點", "dislike")]),
+        ([{"attribute_code": "pork"}, {"attribute_code": "offal", "reason": "medical"}], [("中式", "love"), ("甜點", "dislike")]),
         ([{"attribute_code": "vegetarian", "reason": "belief_diet"}], [("素食", "love"), ("台式", "ok"), ("小吃", "dislike")]),
-        ([{"attribute_code": "seafood"}, {"attribute_code": "tree_nut"}, {"attribute_code": "soy"}], [("日式", "ok"), ("早午餐", "love")]),
+        ([{"attribute_code": "seafood"}, {"attribute_code": "raw_food"}, {"attribute_code": "beef"}], [("日式", "ok"), ("早午餐", "love")]),
         ([], [("咖啡廳", "love"), ("台式", "any")]),
     ]
     for pid, (cons, prefs) in zip(ids, plan):

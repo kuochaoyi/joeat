@@ -36,7 +36,6 @@ export interface Participant {
 /** What a participant has saved (read back so the forms can be edited). */
 export interface Answers {
   constraints: { attribute_code: string; reason: string }[];
-  strict_allergy: boolean;
   budget_max_per_person: number | null;
   preferences: { cuisine_tag: string; stance: Stance }[];
   diet_type: string | null;
@@ -161,7 +160,6 @@ export interface Recommendation {
   eligible_count: number;
   top3: RestaurantRecommendation[];
   test_evidence_enabled: boolean;
-  strict_mode: boolean;
   excluded: { restaurant_id: string; name: string; reasons: string[] }[] | null;
   disclaimer: string;
 }

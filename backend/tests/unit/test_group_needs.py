@@ -11,8 +11,8 @@ from tests.helpers import ATTRS, REASON_CLASS, REASON_RISK, RULES, restaurant, s
 NEED_ATTRS = {**ATTRS,
               "pets_allowed": AttributeInfo("pets_allowed", "可攜寵物", "require", "normal"),
               "kid_friendly": AttributeInfo("kid_friendly", "親子友善", "require", "normal")}
-PET = Constraint("p", "pets_allowed", "unspecified", False, False)
-KID = Constraint("p", "kid_friendly", "unspecified", False, True)
+PET = Constraint("p", "pets_allowed", "unspecified", False)
+KID = Constraint("p", "kid_friendly", "unspecified", True)
 
 
 def run(constraints, states):

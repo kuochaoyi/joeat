@@ -143,7 +143,7 @@ class ReviewIn(BaseModel):
 
 class IncidentCreate(BaseModel):
     restaurant_id: uuid.UUID
-    severity: Literal["allergic_reaction", "wrong_info", "other"]
+    severity: Literal["wrong_info", "other"]
     attribute_code: str | None = None
     description: str | None = Field(default=None, max_length=2000)
 
@@ -255,5 +255,5 @@ def dismiss_report(report_id: int, body: ReviewIn, user: str = Depends(require_o
 
 @router.post("/reports/{report_id}/escalate")
 def escalate_report(report_id: int, body: ReviewIn, user: str = Depends(require_ops), db: Session = Depends(get_db)):
-    """Creates a merchant incident from the report (allergic_reaction / wrong_info suspend the restaurant's positive claims immediately)."""
+    """從使用者回報建立商家事故（wrong_info 會立即暫停該店的正向聲明）。"""
     return reports_svc.escalate_report(db, user, report_id, body.note)

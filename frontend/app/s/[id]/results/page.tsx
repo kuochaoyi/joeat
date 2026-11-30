@@ -1,6 +1,6 @@
 "use client";
 // 畫面 7：推薦結果 — 篩選漏斗摘要、安全規則強化版 Top 3 餐廳卡片、被排除清單與常駐免責聲明
-import { RefreshCw, ShieldAlert, Sparkles, Vote } from "lucide-react";
+import { RefreshCw, Sparkles, Vote } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -108,27 +108,12 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          {data.strict_mode && (
-            <div
-              data-testid="strict-note"
-              className="flex items-start gap-2 rounded-2xl border-l-4 border-warn bg-warn-soft px-3.5 py-2.5 text-xs font-bold text-warn"
-            >
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>有成員開啟嚴格過敏模式：只推薦店家已確認不含的餐廳</span>
-            </div>
-          )}
-
           {data.top3.length === 0 && (
             <section
               data-testid="empty-result"
               className="rounded-3xl border-2 border-line bg-surface p-5 shadow-card"
             >
               <b className="block text-base font-black text-ink">目前沒有符合所有限制的餐廳</b>
-              {data.strict_mode && (
-                <p className="mt-2 mb-0 text-sm leading-relaxed text-muted">
-                  嚴格過敏模式需要店家的確認資料，目前沒有任何餐廳符合。可請該成員改回一般模式（會顯示「資訊不足」警示），或直接聯絡店家。
-                </p>
-              )}
             </section>
           )}
 

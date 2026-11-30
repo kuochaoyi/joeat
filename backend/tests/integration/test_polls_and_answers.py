@@ -50,11 +50,11 @@ def test_a_map_pin_outside_the_covered_district_is_allowed_but_flagged(client):
 def test_answers_can_be_read_back_and_edited(client):
     s = make(client)
     p = join(client, s["session_id"])["participant_id"]
-    client.post(f"/participants/{p}/constraints", json={"items": [{"attribute_code": "peanut", "reason": "allergy"}, {"attribute_code": "beef", "reason": "religion"}], "strict_allergy": True, "budget_max_per_person": 400})
+    client.post(f"/participants/{p}/constraints", json={"items": [{"attribute_code": "seafood", "reason": "medical"}, {"attribute_code": "beef", "reason": "religion"}], "budget_max_per_person": 400})
     client.post(f"/participants/{p}/preferences", json={"items": [{"cuisine_tag": "日式", "stance": "love"}]})
     a = client.get(f"/participants/{p}/answers").json()
-    assert a["strict_allergy"] is True and a["budget_max_per_person"] == 400 and a["constraints_submitted"] and a["preferences_submitted"]
-    assert {(c["attribute_code"], c["reason"]) for c in a["constraints"]} == {("peanut", "allergy"), ("beef", "religion")}
+    assert a["budget_max_per_person"] == 400 and a["constraints_submitted"] and a["preferences_submitted"]
+    assert {(c["attribute_code"], c["reason"]) for c in a["constraints"]} == {("seafood", "medical"), ("beef", "religion")}
     assert a["preferences"] == [{"cuisine_tag": "日式", "stance": "love"}]
     client.post(f"/participants/{p}/constraints", json={"items": []})                      # edit: now nothing
     assert client.get(f"/participants/{p}/answers").json()["constraints"] == []

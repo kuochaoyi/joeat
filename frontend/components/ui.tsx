@@ -93,7 +93,7 @@ export function GameButton({
   );
 }
 
-/** 可選取膠囊（過敏原 risk="critical" 採珊瑚紅強化） */
+/** 可選取膠囊（高風險項目 risk="critical" 採珊瑚紅強化） */
 export function Chip({
   on,
   onClick,

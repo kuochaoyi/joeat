@@ -46,7 +46,7 @@ def test_excluded_restaurants_are_returned_but_never_scored_or_ranked():
 
 
 def test_engine_warnings_count_attribute_and_non_attribute_notes():
-    out = run_engine(make_input([restaurant("r", hours="none", lat=None, lon=None)], [c("B", "peanut", "allergy")], {"B": {}}, any_budget=True))
+    out = run_engine(make_input([restaurant("r", hours="none", lat=None, lon=None)], [c("B", "seafood", "medical")], {"B": {}}, any_budget=True))
     cand = out.candidates[0]
     codes = {w["code"] for w in cand.warnings}
     assert codes == {"distance_unknown", "hours_unknown", "price_unknown"}
@@ -61,33 +61,33 @@ def test_budget_never_excludes_and_adds_no_points():
 
 
 def test_demo_scenario_in_pure_form():
-    """A: no beef, likes Japanese. B: peanut allergy, likes hotpot. C: anything."""
+    """A: 不吃牛、喜歡日式；B: 因醫療不吃海鮮、喜歡火鍋；C: 都可以。"""
     prefs = {"A": {"日式": "love"}, "B": {"火鍋": "love"}, "C": {}}
-    cons = [c("A", "beef"), c("B", "peanut", "allergy")]
+    cons = [c("A", "beef"), c("B", "seafood", "medical")]
     rs = [restaurant("beef_noodle", tags=[("台式", None)], states={"beef": st("CONFIRMED_PRESENT", 1)}),
           restaurant("jp", tags=[("日式", None)]), restaurant("hotpot", tags=[("火鍋", None)]),
-          restaurant("peanut_zongzi", tags=[("小吃", None)], states={"peanut": st("LIKELY_PRESENT", 2)}),
+          restaurant("seafood_zongzi", tags=[("小吃", None)], states={"seafood": st("LIKELY_PRESENT", 2)}),
           restaurant("plain", tags=[("台式", None)])]
     out = run_engine(make_input(rs, cons, prefs))
     ids = {x.restaurant.restaurant_id: x for x in out.candidates}
-    assert ids["beef_noodle"].stage == "excluded" and ids["peanut_zongzi"].stage == "excluded"
+    assert ids["beef_noodle"].stage == "excluded" and ids["seafood_zongzi"].stage == "excluded"
     assert {x.restaurant.restaurant_id for x in out.top} == {"jp", "hotpot", "plain"}
     assert [x.restaurant.restaurant_id for x in out.top][-1] == "plain"
     assert ids["jp"].score.cuisine_score == 3 and ids["hotpot"].score.cuisine_score == 3
-    for x in out.top:                                           # peanut data is UNKNOWN everywhere -> every Top 3 entry carries the warning
-        assert any(w["attribute"] == "peanut" and w["level"] == "critical" for w in build_explanation(x, prefs, ATTRS)["attribute_warnings"])
+    for x in out.top:                                           # 海鮮資料未知 -> Top 3 均帶有重要警示
+        assert any(w["attribute"] == "seafood" and w["level"] == "critical" for w in build_explanation(x, prefs, ATTRS)["attribute_warnings"])
 
 
 # ---- explanation wording / privacy ---------------------------------------------------------------------------------
 def test_explanation_is_group_level_and_never_claims_safety():
     prefs = {"A": {"日式": "love"}, "B": {"日式": "ok"}, "C": {"日式": "any"}}
-    out = run_engine(make_input([restaurant("jp", tags=[("日式", None)], hours="none")], [c("B", "peanut", "allergy")], prefs))
+    out = run_engine(make_input([restaurant("jp", tags=[("日式", None)], hours="none")], [c("B", "seafood", "medical")], prefs))
     ex = build_explanation(out.candidates[0], prefs, ATTRS)
     texts = " ".join(r["text"] for r in ex["reasons"])
     assert "2/3 人偏好日式" in texts
-    assert "花生資訊不足，建議向店家確認" in [w["text"] for w in ex["attribute_warnings"]]
+    assert "海鮮資訊不足，建議向店家確認" in [w["text"] for w in ex["attribute_warnings"]]
     assert "安全" not in texts and "確認不含" not in texts
-    assert ex["hard_constraint"]["status"] == "no_known_conflict" and ex["hard_constraint"]["unknown_attributes"] == ["花生"]
+    assert ex["hard_constraint"]["status"] == "no_known_conflict" and ex["hard_constraint"]["unknown_attributes"] == ["海鮮"]
     assert not any("participant" in k for k in ex)
     assert {n["code"] for n in ex["notes"]} >= {"hours_unknown", "status_unverified"}
 

@@ -115,7 +115,7 @@ const TOPIC_LINKS: TopicLinkItem[] = [
     badge: "店家端",
     badgeTone: "ok",
     summary:
-      "餐廳業者透過一次性連結（/m/{token}）回報過敏原與飲食限制；先由此頁邀請餐廳產生連結，即可開啟店家填寫頁。",
+      "餐廳業者透過一次性連結（/m/{token}）回報食材與飲食限制；先由此頁邀請餐廳產生連結，即可開啟店家填寫頁。",
     highlights: ["一次性驗證連結", "事實陳述切結", "審核通過才生效"],
     icon: "store",
   },
@@ -724,7 +724,7 @@ export function HomeworkHubClient() {
                     點擊上方「建立聚餐開團」進入 <code className="mono">/create</code>，輸入聚餐名稱（例如「高中同學聚餐」）、設定人數與時間、選擇鹽埕區集合地標後送出。
                   </li>
                   <li>
-                    進入聚餐頁後，先完成自己的<strong>硬限制</strong>（例如勾選「不吃牛」或「花生過敏」）與<strong>料理偏好</strong>（調整想吃程度）。
+                    進入聚餐頁後，先完成自己的<strong>硬限制</strong>（例如勾選「不吃牛」或「不吃海鮮」）與<strong>料理偏好</strong>（調整想吃程度）。
                   </li>
                   <li>
                     複製聚餐連結，用<strong>無痕視窗或另一款瀏覽器</strong>開啟，即可模擬第 2 位、第 3 位朋友加入並填寫各自條件。
@@ -735,7 +735,7 @@ export function HomeworkHubClient() {
                 </ol>
                 <div className="rounded-2xl border border-line bg-bg p-3 text-xs text-muted">
                   <strong className="text-ink">內建示範劇本預期結果：</strong>
-                  A 不吃牛且想吃日式、B 花生過敏且想吃火鍋、C 都可以 → 系統從 15 家候選池排除港園牛肉麵（含牛）與郭家肉粽（疑似含花生），推薦東京小城、柒壹喫堂與汕頭天天沙茶火鍋，並同步標示「花生資訊不足」警示。
+                  A 不吃牛且想吃日式、B 不吃海鮮且想吃火鍋、C 都可以 → 系統從 15 家候選池排除含有牛肉或海鮮的衝突餐廳，推薦符合的店家，並針對未確認的項目同步標示「資訊不足」警示。
                 </div>
               </div>
             </details>
@@ -763,7 +763,7 @@ export function HomeworkHubClient() {
                     <Link href="/ops/claims" className="font-bold text-brand underline">
                       認領與驗證
                     </Link>{" "}
-                    挑選一家餐廳產生一次性邀請連結，即可開啟 <code className="mono">/m/權杖</code> 模擬店家填寫過敏原聲明，提交後回到{" "}
+                    挑選一家餐廳產生一次性邀請連結，即可開啟 <code className="mono">/m/權杖</code> 模擬店家填寫飲食聲明，提交後回到{" "}
                     <Link href="/ops/declarations" className="font-bold text-brand underline">
                       聲明審核
                     </Link>{" "}
@@ -817,10 +817,7 @@ export function HomeworkHubClient() {
               <div className="hub-accordion-body space-y-2">
                 <ul className="m-0 list-disc space-y-1.5 pl-5">
                   <li>
-                    <strong>資料不足絕不標示「安全」：</strong>目前資料庫尚無任何餐廳擁有第一手「確認不含過敏原」的正式聲明，因此遇到過敏原條件時會如實呈現「資訊不足」警示，提醒使用者致電確認。
-                  </li>
-                  <li>
-                    <strong>嚴格過敏模式：</strong>僅放行店家已確認不含該過敏原的餐廳；在沒有第一手確認資料的情況下會如實顯示 0 家，絕不硬湊不安全的推薦。
+                    <strong>資料不足絕不標示「安全」：</strong>目前資料庫尚無任何餐廳擁有第一手「確認不含」的正式聲明，因此遇到未確認的飲食限制時會如實呈現「資訊不足」警示，提醒使用者致電確認。
                   </li>
                   <li>
                     <strong>保護個人隱私：</strong>被排除的餐廳只會顯示觸發排除的條件項目（例如「牛肉」），不會顯示是哪一位聚餐成員勾選了該限制。

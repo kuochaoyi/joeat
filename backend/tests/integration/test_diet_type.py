@@ -59,7 +59,7 @@ def test_the_type_never_changes_the_recommendation(client):
         sid = client.post("/sessions", json={"title": "r", "party_size": 3, "location_preset": "yancheng_pu"}).json()["session_id"]
         ps = [join(client, sid) for _ in range(2)]
         for p in ps:
-            client.post(f"/participants/{p}/constraints", json={"items": [{"attribute_code": "peanut", "reason": "allergy"}]})
+            client.post(f"/participants/{p}/constraints", json={"items": [{"attribute_code": "seafood", "reason": "medical"}]})
             client.post(f"/participants/{p}/preferences", json={"items": [{"cuisine_tag": "台式", "stance": "love"}]})
             if with_type:
                 take(client, p)

@@ -1,6 +1,6 @@
 """The fixed demo: 「高中同學聚餐」 with three friends, driven entirely through the public REST API.
 
-  A: no beef, prefers Japanese        B: peanut allergy, prefers hotpot        C: "I'm fine with anything"
+  A: no beef, prefers Japanese        B: no seafood, prefers hotpot        C: "I'm fine with anything"
 
 `client` is anything with .post/.get returning objects that have .status_code and .json() (httpx.Client or FastAPI's TestClient).
 """
@@ -29,7 +29,7 @@ def run_demo(client, user_prefix: str = "demo", include_excluded: bool = True) -
 
     _ok(client.post(f"/participants/{a}/constraints", json={"items": [{"attribute_code": "beef"}]}))
     _ok(client.post(f"/participants/{a}/preferences", json={"items": [{"cuisine_tag": "日式", "stance": "love"}]}))
-    _ok(client.post(f"/participants/{b}/constraints", json={"items": [{"attribute_code": "peanut", "reason": "allergy"}]}))
+    _ok(client.post(f"/participants/{b}/constraints", json={"items": [{"attribute_code": "seafood", "reason": "dislike"}]}))
     _ok(client.post(f"/participants/{b}/preferences", json={"items": [{"cuisine_tag": "火鍋", "stance": "love"}]}))
     _ok(client.post(f"/participants/{c}/constraints", json={"items": []}))                                   # nothing to declare
     _ok(client.post(f"/participants/{c}/preferences", json={"items": [{"cuisine_tag": t, "stance": "any"} for t in CUISINES]}))   # 我都好

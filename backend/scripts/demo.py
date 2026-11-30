@@ -1,4 +1,4 @@
-"""Run the fixed demo ("高中同學聚餐": A no beef + Japanese, B peanut allergy + hotpot, C anything) end to end.
+"""Run the fixed demo ("高中同學聚餐": A no beef + Japanese, B no seafood + hotpot, C anything) end to end.
 
     python scripts/demo.py                          # against a running server (default http://localhost:8000)
     python scripts/demo.py --base-url http://host   # another server

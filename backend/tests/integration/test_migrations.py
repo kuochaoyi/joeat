@@ -37,7 +37,8 @@ def test_migrations_round_trip(database_url, monkeypatch):
         assert len(up) == 36 and {"identity.restaurant", "product.recommendation_candidate", "product.restaurant_report"} <= up       # 30 + the report queue (0005) + time poll and vote tables (0008)
         with psycopg.connect(scratch.replace("postgresql+psycopg://", "postgresql://")) as conn:
             cols = {r[0] for r in conn.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='product' AND table_name IN ('dining_session','participant')")}
-        assert {"title", "location_label", "constraints_submitted_at", "preferences_submitted_at", "strict_allergy"} <= cols
+        assert {"title", "location_label", "constraints_submitted_at", "preferences_submitted_at"} <= cols
+        assert "strict_allergy" not in cols
         command.downgrade(cfg, "base")
         assert tables() == set()
         command.upgrade(cfg, "head")

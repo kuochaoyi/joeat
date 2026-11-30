@@ -34,8 +34,7 @@ class Constraint:
     participant_id: str
     attribute_code: str
     reason: str = "unspecified"
-    strict: bool = False        # the member opted in to strict allergy mode (applies to their safety-class "avoid" constraints)
-    soft: bool = False          # a group need that may only warn: an explicit refusal (EXCLUDE) is turned into a normal warning
+    soft: bool = False          # 團體需求僅提醒時：明確拒絕 (EXCLUDE) 會降為一般提醒
 
 
 @dataclass(frozen=True)
@@ -46,7 +45,7 @@ class AttributeState:
     # facts about the deciding evidence (None for evidence that is not a merchant declaration)
     declared: bool = False                  # the deciding evidence is a merchant declaration
     presence_extent: str | None = None      # some | most (declared "present")
-    cross_contact: str | None = None        # confirmed_none | possible | confirmed_shared | unknown (declared "absent" of a critical allergen)
+    cross_contact: str | None = None        # confirmed_none | possible | confirmed_shared | unknown (宣告「不含」高風險項目時的共用設備狀態)
     verified_on: str | None = None          # ISO date the evidence was last verified (the day a reviewer published it)
     declared_on: str | None = None          # ISO date the MERCHANT made the declaration: the date customers are shown
 
@@ -65,7 +64,7 @@ class CheckResult:
     evidence_snapshot: Mapping[str, Any] | None
     message_zh: str
     constraint_class: str = "preference"    # safety | preference (effective: reason first, attribute default otherwise)
-    engine_note: str | None = None          # softened_some (EXCLUDE -> WARN: preference constraint, "some dishes") | strict_allergy (WARN -> EXCLUDE)
+    engine_note: str | None = None          # softened_some (EXCLUDE -> WARN: 偏好型限制且僅部分餐點含有) | soft_need
     declared: bool = False
     presence_extent: str | None = None
     cross_contact: str | None = None

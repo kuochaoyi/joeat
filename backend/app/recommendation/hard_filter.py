@@ -18,12 +18,12 @@ from app.recommendation.types import (
 
 
 def effective_risk(attribute_risk: str, reason_min_risk: str) -> str:
-    """A participant's reason (allergy, religion...) can raise the risk level, never lower it."""
+    """參與者的原因（例如宗教、醫療）只會提高風險等級，不會降低。"""
     return reason_min_risk if RISK_RANK[reason_min_risk] > RISK_RANK[attribute_risk] else attribute_risk
 
 
 def effective_class(reason: str, attr: AttributeInfo, reason_class: Mapping[str, str]) -> str:
-    """safety | preference. The member's own reason decides; without one the attribute's default does (allergens -> safety)."""
+    """safety | preference。由成員原因決定；未指定時採用屬性的預設分類。"""
     if reason == "unspecified" or reason not in reason_class:
         return attr.default_class
     return reason_class[reason]
@@ -33,8 +33,6 @@ def _message(attr: AttributeInfo, action: str, state: str, safe_badge: bool, not
     name = attr.display_name_zh
     if note == "softened_some":
         return f"{name}：店家表示有些餐點含有，可選擇不含的餐點，請向店家確認"
-    if note == "strict_allergy":
-        return f"{name}：沒有店家確認"
     if note == "soft_need":
         return f"{name}：店家表示沒有，請自行考量"
     if action == "EXCLUDE" and attr.code == "pets_allowed":
@@ -57,14 +55,10 @@ def evaluate_restaurant(
     rules: RuleBook,
     reason_class: Mapping[str, str] | None = None,
 ) -> FilterResult:
-    """Looks up the rule matrix, then applies the two member-level adjustments (docs/decisions/0001-merchant-declaration.md):
+    """查詢規則矩陣並套用成員層級調整：
 
-    * softened_some - a PREFERENCE constraint ("don't eat beef") on a non-critical attribute: when the restaurant declared that only SOME dishes
-      contain it, EXCLUDE becomes a high warning ("choose a dish without it"). Most / unknown extent, safety constraints and critical
-      attributes keep the matrix result.
-    * strict_allergy - the member opted in: a SAFETY constraint ("avoid" type) is only passed on a confirmed absence, so UNKNOWN / LIKELY_ABSENT
-      (including "declared absent but shared equipment possible / unknown") excludes the restaurant.
-    * soft_need - a group need that may only warn (bringing a child): an explicit refusal becomes a normal warning instead of an exclusion.
+    * softened_some - 非高風險屬性的偏好型限制（例如不吃牛）：若店家聲明僅部分餐點含有，EXCLUDE 降為 high 提醒。
+    * soft_need - 僅提醒的團體需求（例如親子友善）：明確拒絕改為一般提醒而非排除。
     """
     reason_class = reason_class or {}
     result = FilterResult(restaurant_id=restaurant_id)
@@ -78,8 +72,6 @@ def evaluate_restaurant(
         if (action == "EXCLUDE" and attr.attribute_type == "avoid" and cclass == "preference" and attr.risk_level != "critical"
                 and st.presence_extent == "some" and st.state in ("CONFIRMED_PRESENT", "LIKELY_PRESENT")):
             action, level, note = "WARN", "high", "softened_some"
-        elif c.strict and cclass == "safety" and attr.attribute_type == "avoid" and action == "WARN" and st.state in ("UNKNOWN", "LIKELY_ABSENT"):
-            action, level, note = "EXCLUDE", "none", "strict_allergy"
         elif c.soft and action == "EXCLUDE":
             action, level, note = "WARN", "normal", "soft_need"
         snapshot = st.evidence_snapshot

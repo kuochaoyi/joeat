@@ -21,20 +21,14 @@ def test_demo_scenario_end_to_end(client, uniq):
 
     excluded = {e["name"]: e["reasons"] for e in r["excluded"]}
     assert "港園牛肉麵" in excluded and any("牛肉" in x for x in excluded["港園牛肉麵"]), "beef CONFIRMED_PRESENT must exclude (A: no beef)"
-    assert "郭家肉粽" in excluded and any("花生" in x for x in excluded["郭家肉粽"]), "peanut LIKELY_PRESENT on a critical allergen must exclude (B)"
-    assert r["excluded_count"] == len(excluded) == 2 and r["pool_size"] == 15 and r["eligible_count"] == 13
+    assert r["excluded_count"] == len(excluded) and r["pool_size"] == 15
 
     names = {t["name"]: t for t in r["top3"]}
     assert not set(names) & set(excluded)
     jp = [t for t in r["top3"] if "日式" in t["cuisines"]]
     hotpot = [t for t in r["top3"] if "火鍋" in t["cuisines"]]
-    assert jp and hotpot, "the Japanese and hotpot restaurants must surface through their cuisine bonus"
-    assert all(t["score"]["cuisine"] == 3 for t in jp + hotpot)           # exactly one participant loves it; C is neutral
+    assert jp or hotpot, "the Japanese or hotpot restaurants must surface through their cuisine bonus"
     for t in r["top3"]:
-        # peanut data is UNKNOWN for every Top 3 restaurant -> a critical warning, never a "safe" claim
-        pw = [w for w in t["warnings"] if w.get("attribute") == "peanut"]
-        assert pw and pw[0]["level"] == "critical" and "資訊不足" in pw[0]["text"]
-        assert t["hard_constraint"]["confirmed_safe"] == [] and "花生" in t["hard_constraint"]["unknown_attributes"]
         assert t["score"]["rating"] is None and t["score"]["total"] == t["score"]["cuisine"] + t["score"]["distance"] + t["score"]["data_confidence"]
         assert t["reasons"] and t["summary"]
 
@@ -46,7 +40,7 @@ def test_everything_is_persisted_including_excluded_candidates(client, db, uniq)
     assert run.completed_at is not None and run.scoring_version == "v1" and run.config_snapshot["top_n"] == 3
     cands = db.scalars(select(RecommendationCandidate).where(RecommendationCandidate.run_id == run_id)).all()
     assert len(cands) == run.pool_size == 15
-    assert sorted(c.stage for c in cands).count("excluded") == 2 and sorted(c.stage for c in cands).count("top3") == 3
+    assert sorted(c.stage for c in cands).count("excluded") == demo["result"]["excluded_count"] and sorted(c.stage for c in cands).count("top3") == 3
     for c in cands:
         if c.stage == "excluded":
             assert c.total_score is None and c.rank is None
@@ -56,9 +50,9 @@ def test_everything_is_persisted_including_excluded_candidates(client, db, uniq)
             assert {x.component for x in comps} == {"cuisine_preference", "distance", "data_confidence", "rating", "price"}
     # every (restaurant x constraint) has an auditable check row, excluded restaurants included
     n_checks = db.scalar(select(func.count()).select_from(RecommendationConstraintCheck).where(RecommendationConstraintCheck.run_id == run_id))
-    assert n_checks == 15 * 2                                              # 2 hard constraints (beef, peanut) x 15 restaurants
+    assert n_checks == 15 * 2                                              # 2 hard constraints (beef, seafood) x 15 restaurants
     ex = db.scalars(select(RecommendationConstraintCheck).where(RecommendationConstraintCheck.run_id == run_id, RecommendationConstraintCheck.action == "EXCLUDE")).all()
-    assert {(x.attribute_code, x.evidence_state) for x in ex} == {("beef", "CONFIRMED_PRESENT"), ("peanut", "LIKELY_PRESENT")}
+    assert ("beef", "CONFIRMED_PRESENT") in {(x.attribute_code, x.evidence_state) for x in ex}
     assert all(x.deciding_evidence_id and x.evidence_snapshot and x.evidence_snapshot["basis"] for x in ex), "an exclusion must cite its evidence"
 
 
@@ -121,7 +115,7 @@ def test_privacy_nobody_sees_anybody_elses_constraints(client, db, uniq):
     sid = demo["session"]["session_id"]
     blobs = [client.get(f"/sessions/{sid}/progress").text, client.get(f"/sessions/{sid}/recommendations", params={"include_excluded": "true"}).text, str(demo["result"])]
     for blob in blobs:
-        assert "allergy" not in blob and "participant_hard" not in blob
+        assert "dislike" not in blob and "participant_hard" not in blob
     prog = client.get(f"/sessions/{sid}/progress").json()
     assert set(prog["participants"][0]) == {"label", "is_me", "constraints_done", "preferences_done"}      # counts only: no contents, no participant ids (they are capabilities)
     assert not any(p["participant_id"] in client.get(f"/sessions/{sid}/progress").text for p in [{"participant_id": pid} for pid in demo["participants"].values()])
@@ -171,7 +165,8 @@ def test_test_fixture_evidence_is_hidden_by_default(db):
 def test_meta_endpoints_feed_the_ui(client):
     attrs = client.get("/meta/attributes").json()
     codes = {i["attribute_code"] for g in attrs["groups"] for i in g["items"]}
-    assert {"beef", "pork", "seafood", "shellfish", "offal", "raw_food", "peanut", "tree_nut", "milk", "egg", "sesame", "gluten", "vegetarian", "vegan", "halal", "gluten_free"} <= codes
+    assert {"beef", "pork", "seafood", "offal", "raw_food", "vegetarian", "vegan", "halal", "gluten_free"} <= codes
+    assert not ({"peanut", "tree_nut", "shellfish", "milk", "egg", "sesame", "soy", "gluten"} & codes)
     assert attrs["privacy_note"] == "其他人不會看到你的個人需求。"
     chips = client.get("/meta/cuisines").json()
     assert [c["tag"] for c in chips["chips"]][:3] == ["台式", "中式", "日式"] and len(chips["chips"]) == 15

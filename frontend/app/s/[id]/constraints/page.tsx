@@ -1,6 +1,6 @@
 "use client";
 // 畫面 3：我的限制 — 每題獨立卡片，必須明確作答（「沒有」也是一種回答），重填有防呆確認
-import { Check, CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Wallet } from "lucide-react";
+import { CheckCircle2, RotateCcw, ShieldCheck, Wallet } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -20,18 +20,9 @@ import { getAnswers, getAttributes, submitConstraints } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { AttributeMeta } from "@/lib/types";
 
-const ALLERGENS = ["peanut", "tree_nut", "shellfish", "milk", "egg", "sesame", "soy", "gluten"];
 const INGREDIENTS = ["beef", "pork", "seafood", "offal", "raw_food"];
 // 載入中預設中文對照，避免 API 回傳前短暫閃過英文鍵名
 const FALLBACK_LABEL: Record<string, string> = {
-  peanut: "花生",
-  tree_nut: "堅果",
-  shellfish: "甲殼類",
-  milk: "奶類",
-  egg: "蛋",
-  sesame: "芝麻",
-  soy: "大豆",
-  gluten: "麩質",
   beef: "牛肉",
   pork: "豬肉",
   seafood: "海鮮",
@@ -129,10 +120,8 @@ export default function ConstraintsPage() {
   const router = useRouter();
   const { participant, error: joinError } = useParticipant(id);
   const [meta, setMeta] = useState<AttributeMeta | null>(null);
-  const [allergy, setAllergy] = useState<Q>(empty());
   const [ingredient, setIngredient] = useState<Q>(empty());
   const [diet, setDiet] = useState<Q>(empty());
-  const [strict, setStrict] = useState(false);
   const [budgetOn, setBudgetOn] = useState(false);
   const [budget, setBudget] = useState(400);
   const [wasSubmitted, setWasSubmitted] = useState(false);
@@ -152,14 +141,11 @@ export default function ConstraintsPage() {
         setPrefsDone(a.preferences_submitted);
         if (!a.constraints_submitted) return;
         setWasSubmitted(true);
-        const al = new Set<string>();
         const ing = new Set<string>();
         const dt = new Set<string>();
         for (const c of a.constraints) {
           if (c.reason === "religion" && (c.attribute_code === "beef" || c.attribute_code === "pork")) {
             dt.add(`religion_${c.attribute_code}`);
-          } else if (ALLERGENS.includes(c.attribute_code)) {
-            al.add(c.attribute_code);
           } else if (INGREDIENTS.includes(c.attribute_code)) {
             ing.add(c.attribute_code);
           } else {
@@ -167,10 +153,8 @@ export default function ConstraintsPage() {
             if (r) dt.add(r.key);
           }
         }
-        setAllergy({ sel: al, none: al.size === 0 });
         setIngredient({ sel: ing, none: ing.size === 0 });
         setDiet({ sel: dt, none: dt.size === 0 });
-        setStrict(a.strict_allergy);
         if (a.budget_max_per_person) {
           setBudgetOn(true);
           setBudget(Math.min(Math.max(a.budget_max_per_person, BUDGET_MIN), BUDGET_MAX));
@@ -181,9 +165,9 @@ export default function ConstraintsPage() {
 
   const label = (code: string) =>
     meta?.groups.flatMap((g) => g.items).find((i) => i.attribute_code === code)?.label ?? FALLBACK_LABEL[code] ?? code;
-  const doneCount = [allergy, ingredient, diet].filter(answered).length;
-  const ready = doneCount === 3;
-  const left = 3 - doneCount;
+  const doneCount = [ingredient, diet].filter(answered).length;
+  const ready = doneCount === 2;
+  const left = 2 - doneCount;
 
   async function save() {
     if (!participant || !ready) return;
@@ -192,7 +176,6 @@ export default function ConstraintsPage() {
     try {
       const items = new Map<string, { attribute_code: string; reason?: string }>();
       for (const c of ingredient.sel) items.set(c, { attribute_code: c });
-      for (const c of allergy.sel) items.set(c, { attribute_code: c, reason: "allergy" });
       for (const k of diet.sel) {
         const r = RULES.find((x) => x.key === k)!;
         items.set(r.code, { attribute_code: r.code, reason: r.reason });
@@ -200,7 +183,6 @@ export default function ConstraintsPage() {
       await submitConstraints(
         participant.participant_id,
         [...items.values()],
-        strict && allergy.sel.size > 0,
         budgetOn ? budget : null
       );
       router.push(prefsDone ? `/s/${id}` : `/s/${id}/preferences`);
@@ -231,7 +213,7 @@ export default function ConstraintsPage() {
             ready ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand"
           )}
         >
-          {doneCount} / 3 題
+          {doneCount} / 2 題
         </span>
       </header>
 
@@ -239,48 +221,6 @@ export default function ConstraintsPage() {
 
       <Question
         step={1}
-        testid="q-allergy"
-        title="是否有以下過敏原？"
-        q={allergy}
-        setQ={setAllergy}
-        options={ALLERGENS.map((c) => ({ key: c, label: label(c), risk: "critical" }))}
-        hint="目前只能比對這 8 類。其他過敏原（例如魚類、水果）請入座前直接問店家。"
-      />
-
-      {allergy.sel.size > 0 && (
-        <label
-          data-testid="strict-option"
-          className="flex cursor-pointer items-start gap-3 rounded-3xl border-2 border-crit/40 bg-crit-soft/60 p-4 shadow-sm animate-pop-in"
-        >
-          <input
-            type="checkbox"
-            checked={strict}
-            onChange={(e) => setStrict(e.target.checked)}
-            className="sr-only"
-          />
-          <span
-            aria-hidden="true"
-            className={cn(
-              "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-all",
-              strict ? "border-crit bg-crit text-white" : "border-crit/50 bg-surface text-transparent"
-            )}
-          >
-            <Check className="h-4 w-4 stroke-[3]" />
-          </span>
-          <span className="flex-1">
-            <span className="flex items-center gap-1.5 text-sm font-black text-crit">
-              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-              嚴格過敏模式
-            </span>
-            <span className="mt-0.5 block text-xs font-medium text-ink/80">
-              只推薦店家已確認不含的餐廳，目前可能沒有結果
-            </span>
-          </span>
-        </label>
-      )}
-
-      <Question
-        step={2}
         testid="q-ingredient"
         title="有絕對不吃的食材嗎？"
         q={ingredient}
@@ -289,7 +229,7 @@ export default function ConstraintsPage() {
       />
 
       <Question
-        step={3}
+        step={2}
         testid="q-diet"
         title="有宗教或飲食規範嗎？"
         q={diet}
@@ -343,7 +283,7 @@ export default function ConstraintsPage() {
 
       {/* 安全免責聲明（常駐不收合） */}
       <p className="px-1 text-xs leading-relaxed text-muted">
-        資料不足會明確標「資訊不足」，不代表安全；過敏請務必再向店家確認。
+        資料不足會明確標「資訊不足」，不代表安全；若有嚴格飲食需求請務必再向店家確認。
       </p>
 
       <BottomBar>
@@ -372,15 +312,13 @@ export default function ConstraintsPage() {
       <ConfirmDialog
         open={confirmReset}
         title="確定要重填嗎？"
-        description="這會清空你剛剛勾選的過敏原、不吃食材、宗教規範與預算設定喔。"
+        description="這會清空你剛剛勾選的不吃食材、宗教規範與預算設定喔。"
         confirmLabel="全部清空"
         cancelLabel="保留現狀"
         destructive
         onConfirm={() => {
-          setAllergy(empty());
           setIngredient(empty());
           setDiet(empty());
-          setStrict(false);
           setBudgetOn(false);
           setConfirmReset(false);
         }}

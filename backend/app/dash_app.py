@@ -40,7 +40,6 @@ POOL_STATUS_ZH = {
 }
 
 ISSUE_KIND_ZH = {
-    "allergic_reaction": "過敏反應",
     "wrong_info": "資訊有誤",
     "closed": "歇業／搬遷",
     "other": "其他",
@@ -328,7 +327,7 @@ def create_dash_app() -> Dash:
             fig_pool = _empty_figure("餐廳候選池狀態分布")
 
         # 圖表 3：使用者回報與事故類型分析
-        all_kinds = ["allergic_reaction", "wrong_info", "closed", "other"]
+        all_kinds = ["wrong_info", "closed", "other"]
         rep_vals = [data["reports"].get(k, 0) for k in all_kinds]
         inc_vals = [data["incidents"].get(k, 0) for k in all_kinds]
         if sum(rep_vals) + sum(inc_vals) > 0:
