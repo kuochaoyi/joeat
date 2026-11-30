@@ -93,7 +93,7 @@ def test_group_flow_create_share_progress_recommend(client, db, line_env, uniq):
     group = "C" + uniq
     assert say(client, "今天吃什麼", group=group) == []                                   # not a command: silent
     assert "還沒有進行中的聚餐" in say(client, "進度", group=group)[0]
-    created = say(client, "建立聚餐 高中同學聚餐 2人", group=group)[0]
+    created = say(client, "建立聚餐 高中同學聚餐 3人", group=group)[0]
     sid = re.search(r"/s/([0-9a-f-]{36})", created).group(1)
     assert created.count("http://liff.test/s/") == 1 and "高中同學聚餐" in created
     stored = db.scalar(text("SELECT line_group_ref FROM product.dining_session WHERE session_id = :s"), {"s": sid})
@@ -121,8 +121,9 @@ def test_group_flow_create_share_progress_recommend(client, db, line_env, uniq):
 @pytest.mark.integration
 def test_invalid_party_size_and_force_recommend(client, line_env, uniq):
     group = "C" + uniq
-    assert "2 到 20" in say(client, "建立聚餐 太多人 21人", group=group)[0]
-    assert "已建立聚餐" in say(client, "建立聚餐 大聚會 15人", group="C-big-" + uniq)[0]      # 11-20 people are fine now
+    assert "3 到 10" in say(client, "建立聚餐 太多人 11人", group=group)[0]
+    assert "3 到 10" in say(client, "建立聚餐 太少人 2人", group=group)[0]
+    assert "已建立聚餐" in say(client, "建立聚餐 大聚會 10人", group="C-big-" + uniq)[0]      # 3-10 people are valid
     sid = re.search(r"/s/([0-9a-f-]{36})", say(client, "建立聚餐 小聚", group=group)[0]).group(1)
     pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq}).json()["participant_id"]
     client.post(f"/participants/{pid}/constraints", json={"items": []})

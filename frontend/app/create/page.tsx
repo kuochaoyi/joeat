@@ -206,7 +206,7 @@ export default function CreateSessionPage() {
           </nav>
         </div>
         <p className="relative m-0 mt-1.5 text-[0.75rem] font-medium text-white/90">
-          2–20 人聚餐，30 秒收集底線與口味！
+          3–10 人聚餐，30 秒收集底線與口味！
         </p>
       </header>
 
@@ -269,14 +269,14 @@ export default function CreateSessionPage() {
               <Users className="h-4 w-4 text-brand" aria-hidden="true" />
               預計人數
             </span>
-            <span className="text-xs font-semibold text-muted">2–20 人</span>
+            <span className="text-xs font-semibold text-muted">3–10 人</span>
           </div>
           <div id="size" className="flex items-center justify-between rounded-2xl border-2 border-line bg-bg p-1.5">
             <button
               type="button"
               aria-label="減少一人"
-              disabled={size <= 2}
-              onClick={() => setSize((n) => Math.max(2, n - 1))}
+              disabled={size <= 3}
+              onClick={() => setSize((n) => Math.max(3, n - 1))}
               className="flex h-11 w-12 items-center justify-center rounded-xl border-2 border-line bg-surface text-ink transition hover:border-brand disabled:opacity-40 cursor-pointer active:scale-95"
             >
               <Minus className="h-5 w-5 stroke-[2.5]" />
@@ -284,17 +284,16 @@ export default function CreateSessionPage() {
             <div className="text-center">
               <b data-testid="size" className="text-xl font-black text-brand">{size} 人</b>
               <div className="mt-0.5 flex justify-center gap-1" aria-hidden="true">
-                {Array.from({ length: Math.min(size, 10) }).map((_, i) => (
+                {Array.from({ length: size }).map((_, i) => (
                   <span key={i} className="h-1.5 w-1.5 rounded-full bg-brand/70" />
                 ))}
-                {size > 10 && <span className="text-[0.6rem] font-bold leading-none text-brand">+</span>}
               </div>
             </div>
             <button
               type="button"
               aria-label="增加一人"
-              disabled={size >= 20}
-              onClick={() => setSize((n) => Math.min(20, n + 1))}
+              disabled={size >= 10}
+              onClick={() => setSize((n) => Math.min(10, n + 1))}
               className="flex h-11 w-12 items-center justify-center rounded-xl border-2 border-line bg-surface text-ink transition hover:border-brand disabled:opacity-40 cursor-pointer active:scale-95"
             >
               <Plus className="h-5 w-5 stroke-[2.5]" />

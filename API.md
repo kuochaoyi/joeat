@@ -11,7 +11,7 @@ Base URL `http://localhost:8000`。互動文件(可直接試打):`/docs`(Swagger
 | HTTP | `error` | 情況 |
 |---|---|---|
 | 404 | `not_found` | 聚餐 / 成員 / 餐廳 / 推薦不存在 |
-| 409 | `session_full` | 人數已達上限(`min(party_size, 20)`) |
+| 409 | `session_full` | 人數已達上限(`min(party_size, 10)`) |
 | 409 | `incomplete` | 還有人沒填完(附 `missing_count`);可用 `allow_partial` 強制 |
 | 409 | `no_participants` / `session_closed` | 沒人加入 / 聚餐已關閉 |
 | 410 | `session_expired` | 聚餐已過期(7 天) |
@@ -30,7 +30,7 @@ Base URL `http://localhost:8000`。互動文件(可直接試打):`/docs`(Swagger
 { "title": "高中同學聚餐", "date": "2026-11-14", "time": "18:30",
   "location_preset": "yancheng_pu", "party_size": 3 }
 ```
-`title` 必填(1–80 字)。`party_size` 2–20(可省略,bot 建立時常不填)。地點二選一:`location_preset`(見 `/meta/locations`)或 `meeting_lat` + `meeting_lon`(+ `location_label`)。`date` / `time` 是台灣時間。`line_group_id`(可選)會立即雜湊。
+`title` 必填(1–80 字)。`party_size` 3–10(可省略,bot 建立時常不填)。地點二選一:`location_preset`(見 `/meta/locations`)或 `meeting_lat` + `meeting_lon`(+ `location_label`)。`date` / `time` 是台灣時間。`line_group_id`(可選)會立即雜湊。
 
 **主揪**:`host_line_user_id`(可選,`AUTH_MODE=line` 時要帶 `host_id_token`)會立即雜湊,存成 `host_ref`;之後以同一個 LINE 身分加入的成員 `is_host = true`。沒有主揪的聚餐(例如從 LINE bot 建立)沒有人有主揪權限,任何成員都可以結束投票。
 

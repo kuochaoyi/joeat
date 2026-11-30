@@ -38,7 +38,7 @@ def submitted_declaration(client, db, name, answers, *, menu=None, **claim_kw):
 
 def engine(client, db, name, attr, reason="allergy"):
     """One participant with one hard constraint -> real recommendation run -> the stored check row for that restaurant."""
-    sid = client.post("/sessions", json={"title": "t", "party_size": 2, "location_preset": "yancheng_pu"}).json()["session_id"]
+    sid = client.post("/sessions", json={"title": "t", "party_size": 3, "location_preset": "yancheng_pu"}).json()["session_id"]
     pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": "m-" + uuid.uuid4().hex}).json()["participant_id"]
     client.post(f"/participants/{pid}/constraints", json={"items": [{"attribute_code": attr, "reason": reason}]})
     client.post(f"/participants/{pid}/preferences", json={"items": [{"cuisine_tag": "台式", "stance": "love"}, {"cuisine_tag": "小吃", "stance": "love"}]})

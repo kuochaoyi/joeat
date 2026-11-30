@@ -20,7 +20,7 @@ def declare(client, db, name, answers):
 
 
 def make_session(client, uid, **needs):
-    s = client.post("/sessions", json={"title": "n", "party_size": 2, "location_preset": "yancheng_pu", "host_line_user_id": uid, **needs}).json()
+    s = client.post("/sessions", json={"title": "n", "party_size": 3, "location_preset": "yancheng_pu", "host_line_user_id": uid, **needs}).json()
     sid = s["session_id"]
     host = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uid}).json()
     other = client.post(f"/sessions/{sid}/participants", json={"line_user_id": "o-" + uuid.uuid4().hex}).json()

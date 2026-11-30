@@ -1,6 +1,6 @@
 # 推薦資料合約(Recommendation Data Contract)v1
 
-適用:LINE Bot + LIFF 聚餐決策,2–20 人。本文件是「資料 → 推薦」的規則,不是 UI 文案。
+適用:LINE Bot + LIFF 聚餐決策,3–10 人。本文件是「資料 → 推薦」的規則,不是 UI 文案。
 對應實作:`schema_v2.sql`(`ref.constraint_decision_rule`、`product.evaluate_session`)、`attribute_seed.sql`(規則內容)、`schema_tests.py`(驗收測試,110 項)。
 規則改動必須同時改 `attribute_seed.sql` 並讓 `schema_tests.py` 通過;不得只改程式。
 

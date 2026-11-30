@@ -86,15 +86,16 @@ def test_no_recommendation_before_a_run_and_incomplete_sessions_are_refused(clie
 
 
 def test_validation_and_limits(client, uniq):
-    assert client.post("/sessions", json={"title": "x", "party_size": 21}).status_code == 422
-    assert client.post("/sessions", json={"title": "x", "party_size": 1}).status_code == 422
+    assert client.post("/sessions", json={"title": "x", "party_size": 11}).status_code == 422
+    assert client.post("/sessions", json={"title": "x", "party_size": 2}).status_code == 422
     assert client.post("/sessions", json={"title": "x", "party_size": 3, "location_preset": "nowhere"}).status_code == 422
-    sid = client.post("/sessions", json={"title": "x", "party_size": 2}).json()["session_id"]
+    sid = client.post("/sessions", json={"title": "x", "party_size": 3}).json()["session_id"]
     a = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq + "-a"})
     again = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq + "-a"})
     assert a.json()["participant_id"] == again.json()["participant_id"], "joining twice must be idempotent"
     assert client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq + "-b"}).status_code == 201
-    full = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq + "-c"})
+    assert client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq + "-c"}).status_code == 201
+    full = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq + "-d"})
     assert full.status_code == 409 and full.json()["error"] == "session_full"
     pid = a.json()["participant_id"]
     assert client.post(f"/participants/{pid}/constraints", json={"items": [{"attribute_code": "unobtainium"}]}).status_code == 422
@@ -106,7 +107,7 @@ def test_validation_and_limits(client, uniq):
 
 
 def test_resubmitting_replaces_instead_of_accumulating(client, db, uniq):
-    sid = client.post("/sessions", json={"title": "x", "party_size": 2}).json()["session_id"]
+    sid = client.post("/sessions", json={"title": "x", "party_size": 3}).json()["session_id"]
     pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq}).json()["participant_id"]
     client.post(f"/participants/{pid}/constraints", json={"items": [{"attribute_code": "beef"}, {"attribute_code": "pork"}]})
     r = client.post(f"/participants/{pid}/constraints", json={"items": [{"attribute_code": "pork"}]})
@@ -129,13 +130,13 @@ def test_privacy_nobody_sees_anybody_elses_constraints(client, db, uniq):
     # raw LINE identifiers are never stored, only hashes
     refs = db.scalars(select(Participant.line_user_ref).where(Participant.session_id == uuid.UUID(sid))).all()
     assert refs and all(len(x) == 64 and uniq not in x for x in refs)
-    g = client.post("/sessions", json={"title": "g", "party_size": 2, "line_group_id": "Cgroup-raw-id"}).json()
+    g = client.post("/sessions", json={"title": "g", "party_size": 3, "line_group_id": "Cgroup-raw-id"}).json()
     raw = db.scalar(text("SELECT line_group_ref FROM product.dining_session WHERE session_id = :s"), {"s": g["session_id"]})
     assert raw and raw != "Cgroup-raw-id" and len(raw) == 64
 
 
 def test_budget_never_excludes_and_is_reported_as_unknown(client, db, uniq):
-    sid = client.post("/sessions", json={"title": "budget", "party_size": 2, "location_preset": "yancheng_pu"}).json()["session_id"]
+    sid = client.post("/sessions", json={"title": "budget", "party_size": 3, "location_preset": "yancheng_pu"}).json()["session_id"]
     pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uniq}).json()["participant_id"]
     client.post(f"/participants/{pid}/constraints", json={"items": [], "budget_max_per_person": 1})       # absurdly low budget
     client.post(f"/participants/{pid}/preferences", json={"items": []})
@@ -146,7 +147,7 @@ def test_budget_never_excludes_and_is_reported_as_unknown(client, db, uniq):
 
 
 def test_restaurant_detail_shows_evidence_and_never_invents_safety(client):
-    cands = client.post("/sessions", json={"title": "x", "party_size": 2}).json()
+    cands = client.post("/sessions", json={"title": "x", "party_size": 3}).json()
     sid = cands["session_id"]
     pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": "detail-" + sid}).json()["participant_id"]
     client.post(f"/participants/{pid}/constraints", json={"items": []})

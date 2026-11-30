@@ -56,7 +56,7 @@ def test_group_composition_is_counts_only_and_hidden_until_two_people_took_it(cl
 
 def test_the_type_never_changes_the_recommendation(client):
     def run(with_type):
-        sid = client.post("/sessions", json={"title": "r", "party_size": 2, "location_preset": "yancheng_pu"}).json()["session_id"]
+        sid = client.post("/sessions", json={"title": "r", "party_size": 3, "location_preset": "yancheng_pu"}).json()["session_id"]
         ps = [join(client, sid) for _ in range(2)]
         for p in ps:
             client.post(f"/participants/{p}/constraints", json={"items": [{"attribute_code": "peanut", "reason": "allergy"}]})

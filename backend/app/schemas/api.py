@@ -19,7 +19,7 @@ class SessionCreate(BaseModel):
     location_preset: str | None = None              # key from /meta/locations; gives meeting coordinates
     meeting_lat: float | None = Field(default=None, ge=-90, le=90)
     meeting_lon: float | None = Field(default=None, ge=-180, le=180)
-    party_size: int | None = Field(default=None, ge=2, le=20)   # expected head-count (2-20); the LINE bot may leave it open
+    party_size: int | None = Field(default=None, ge=3, le=10)   # 預計聚餐人數（3–10 人）；LINE Bot 建立時可省略
     line_group_id: str | None = None                # raw LINE group id; hashed immediately, never stored
     host_line_user_id: str | None = Field(default=None, max_length=128)   # the creator: becomes the session host (hashed immediately). Absent = no host powers
     host_id_token: str | None = None                # LIFF ID token for the host (AUTH_MODE=line)
@@ -67,13 +67,12 @@ class ParticipantOut(BaseModel):
 
 class ConstraintItem(BaseModel):
     attribute_code: str
-    reason: str | None = None                       # allergy | medical | religion | belief_diet | dislike | unspecified
+    reason: str | None = None                       # medical | religion | belief_diet | dislike | unspecified
 
 
 class ConstraintsSubmit(BaseModel):
     items: list[ConstraintItem] = Field(default_factory=list, max_length=20)
     budget_max_per_person: int | None = Field(default=None, gt=0, le=100000)    # SOFT only; never excludes
-    strict_allergy: bool = False                    # opt in: only restaurants with a confirmed absence pass this member's safety constraints
 
     @field_validator("items")
     @classmethod
@@ -90,7 +89,7 @@ class DietTypeIn(BaseModel):
 
 class ReportIn(BaseModel):
     participant_id: uuid.UUID                       # capability: only people who joined a session can report (rate limit key; never shown to reviewers)
-    kind: Literal["wrong_info", "allergic_reaction", "closed", "other"]
+    kind: Literal["wrong_info", "closed", "other"]
     attribute_code: str | None = None
     note: str | None = Field(default=None, max_length=300)
 
@@ -210,9 +209,8 @@ class RecommendationOut(BaseModel):
     eligible_count: int
     top3: list[RestaurantRecommendation]
     test_evidence_enabled: bool = False                # true = fake (test / demo) evidence is visible to the engine: the UI must say so
-    strict_mode: bool = False                          # some member opted in to strict allergy mode (group level: not who)
     excluded: list[ExcludedOut] | None = None
-    disclaimer: str = "推薦只依據目前蒐集到的資料。標示「資訊不足」的項目代表我們無法確認，不代表安全；過敏或嚴格飲食請務必向店家確認。"
+    disclaimer: str = "推薦只依據目前蒐集到的資料。標示「資訊不足」的項目代表我們無法確認，不代表安全；若有嚴格飲食需求請務必向店家確認。"
 
 
 class RestaurantDetail(BaseModel):

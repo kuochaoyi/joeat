@@ -28,7 +28,7 @@ from app.services import sessions as sess
 HELP = ("揪呷 JOEAT 指令：\n"
         "・建立聚餐 高中同學聚餐 3人\n・分享（再次取得填寫連結）\n・進度\n・推薦（全員填完後）\n・強制推薦（不等沒填完的人）\n・結果（再看一次 Top 3）\n\n"
         "每個人的限制只有自己看得到，結果只顯示群組層級的資訊。")
-DISCLAIMER = "※ 推薦只依據目前蒐集到的資料；標示「資訊不足」代表無法確認、不代表安全。過敏或嚴格飲食請務必向店家確認。"
+DISCLAIMER = "※ 推薦只依據目前蒐集到的資料；標示「資訊不足」代表無法確認、不代表安全。若有嚴格飲食需求請務必向店家確認。"
 
 
 def liff_url(session_id: uuid.UUID) -> str:
@@ -72,8 +72,6 @@ def format_top3(title: str | None, data: dict) -> str:
     lines = [f"🍽 {title or '聚餐'} 推薦 Top {len(data['top3']) or 3}"]
     if not data["top3"]:
         lines.append("目前沒有符合所有硬限制的餐廳。")
-        if data.get("strict_mode"):
-            lines.append("有成員開啟了嚴格過敏模式：只推薦店家已確認的餐廳，目前沒有任何餐廳符合。")
     for it in data["top3"]:
         cuisines = "、".join(it["cuisines"]) or "料理類型未知"
         dist = f"{it['distance_m']}m" if it["distance_m"] is not None else "距離未知"
@@ -104,8 +102,8 @@ def handle_text(db: Session, key: str, text: str) -> list[str]:
     if cmd == "help":
         return [HELP]
     if cmd == "create":
-        if args["party_size"] is not None and not 2 <= args["party_size"] <= 20:
-            return ["人數需介於 2 到 20 人。"]
+        if args["party_size"] is not None and not 3 <= args["party_size"] <= 10:
+            return ["人數需介於 3 到 10 人。"]
         s = sess.create_session(db, SessionCreate(title=args["title"], party_size=args["party_size"], location_preset="yancheng_pu", line_group_id=key))
         return [f"已建立聚餐「{s.title}」（地點預設：{s.location_label}）\n請大家點連結填寫：\n{liff_url(s.session_id)}\n填完後輸入「推薦」。"]
     s = sess.latest_session_for_group(db, key)

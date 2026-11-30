@@ -26,13 +26,15 @@ def join(client, sid, uid=None, label=None):
 
 
 # ------------------------------------------------------------------ party size and coverage
-def test_party_size_up_to_20_and_the_cap_is_enforced(client, db):
-    assert client.post("/sessions", json={"title": "big", "party_size": 20}).status_code == 201
-    assert client.post("/sessions", json={"title": "big", "party_size": 21}).status_code == 422
-    s = client.post("/sessions", json={"title": "full", "party_size": 2}).json()
-    for _ in range(2):
+def test_party_size_3_to_10_and_the_cap_is_enforced(client, db):
+    assert client.post("/sessions", json={"title": "small", "party_size": 2}).status_code == 422
+    assert client.post("/sessions", json={"title": "min", "party_size": 3}).status_code == 201
+    assert client.post("/sessions", json={"title": "big", "party_size": 10}).status_code == 201
+    assert client.post("/sessions", json={"title": "over", "party_size": 11}).status_code == 422
+    s = client.post("/sessions", json={"title": "full", "party_size": 3}).json()
+    for _ in range(3):
         join(client, s["session_id"])
-    assert client.post(f"/sessions/{s['session_id']}/participants", json={"line_user_id": "third"}).json()["error"] == "session_full"
+    assert client.post(f"/sessions/{s['session_id']}/participants", json={"line_user_id": "fourth"}).json()["error"] == "session_full"
     assert db.execute(text("SELECT count(*) FROM pg_constraint WHERE conname = 'session_party_size'")).scalar() == 1
 
 
@@ -102,7 +104,7 @@ def test_the_host_can_close_the_poll_and_the_winning_slot_becomes_the_meal_time(
 
 
 def test_the_poll_closes_by_itself_at_the_deadline_and_when_everyone_answered(client, db):
-    s = make(client, time_mode="poll", time_slots=slots(2), party_size=2)
+    s = make(client, time_mode="poll", time_slots=slots(2), party_size=3)
     sid = s["session_id"]
     a, b = join(client, sid), join(client, sid)
     o = [x["option_id"] for x in client.get(f"/sessions/{sid}/time-poll").json()["options"]]

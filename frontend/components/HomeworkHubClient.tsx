@@ -66,7 +66,7 @@ const TOPIC_LINKS: TopicLinkItem[] = [
     badge: "核心體驗",
     badgeTone: "brand",
     summary:
-      "體驗 2–20 人聚餐的 30 秒開團流程：設定固定時間或投票、鹽埕區地圖選點與攜伴需求，接著收集硬限制與料理偏好並產生 Top 3 推薦。",
+      "體驗 3–10 人聚餐的 30 秒開團流程：設定固定時間或投票、鹽埕區地圖選點與攜伴需求，接著收集硬限制與料理偏好並產生 Top 3 推薦。",
     highlights: ["硬限制優先排除", "偏好加權排序", "安全警示不誤判"],
     icon: "utensils",
   },
@@ -358,7 +358,7 @@ export function HomeworkHubClient() {
                     揪呷 JOEAT — 作業總覽與導覽頁
                   </h1>
                   <p className="m-0 mt-1 max-w-2xl text-sm font-medium text-white/95 sm:text-base">
-                    專為 2–20 人聚餐設計的 LINE Bot + LIFF 決策工具（高雄市鹽埕區 31 家真實餐廳資料）。從這裡可快速前往各主題功能頁、檢視系統報告，或參考操作小幫手進行展示。
+                    專為 3–10 人聚餐設計的 LINE Bot + LIFF 決策工具（高雄市鹽埕區 31 家真實餐廳資料）。從這裡可快速前往各主題功能頁、檢視系統報告，或參考操作小幫手進行展示。
                   </p>
                 </div>
               </div>

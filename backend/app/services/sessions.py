@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.core.security import hash_ref
-from app.core.ui_meta import ALLERGEN_CODES, LOCATION_PRESETS
+from app.core.ui_meta import LOCATION_PRESETS
 from app.models.product import (
     DiningSession, Participant, ParticipantBudget, ParticipantHardConstraint, ParticipantPreference, TimeOption,
 )
@@ -19,7 +19,7 @@ from app.models.ref import Attribute, ConstraintReason, CuisineTag
 from app.schemas.api import ConstraintsSubmit, ParticipantCreate, PreferencesSubmit, SessionCreate
 
 TAIPEI = timezone(timedelta(hours=8))
-MAX_PARTICIPANTS = 20
+MAX_PARTICIPANTS = 10
 # 鹽埕區 is the only area with restaurant data: a meeting point farther than this from its centre still works but every restaurant is "far"
 COVERAGE_CENTER = (22.6245, 120.2815)
 COVERAGE_RADIUS_M = 3000
@@ -165,12 +165,11 @@ def submit_constraints(db: Session, p: Participant, data: ConstraintsSubmit) -> 
             raise AppError(422, "unknown_reason", f"unknown reason {it.reason}")
     db.execute(delete(ParticipantHardConstraint).where(ParticipantHardConstraint.participant_id == p.participant_id))
     for it in data.items:
-        reason = it.reason or ("allergy" if it.attribute_code in ALLERGEN_CODES else "unspecified")
+        reason = it.reason or "unspecified"
         db.add(ParticipantHardConstraint(participant_id=p.participant_id, attribute_code=it.attribute_code, reason=reason))
     db.execute(delete(ParticipantBudget).where(ParticipantBudget.participant_id == p.participant_id))
     if data.budget_max_per_person:
         db.add(ParticipantBudget(participant_id=p.participant_id, max_per_person=data.budget_max_per_person))
-    p.strict_allergy = bool(data.strict_allergy)
     p.constraints_submitted_at = now()
     _touch_submitted(p)
     db.commit()
@@ -198,7 +197,7 @@ def get_answers(db: Session, p: Participant) -> dict:
     prefs = db.scalars(select(ParticipantPreference).where(ParticipantPreference.participant_id == p.participant_id).order_by(ParticipantPreference.cuisine_tag)).all()
     budget = db.get(ParticipantBudget, p.participant_id)
     return {
-        "constraints": [{"attribute_code": c.attribute_code, "reason": c.reason} for c in cons], "strict_allergy": bool(p.strict_allergy),
+        "constraints": [{"attribute_code": c.attribute_code, "reason": c.reason} for c in cons],
         "budget_max_per_person": budget.max_per_person if budget else None,
         "preferences": [{"cuisine_tag": x.cuisine_tag, "stance": x.stance} for x in prefs], "diet_type": p.diet_type,
         "constraints_submitted": p.constraints_submitted_at is not None, "preferences_submitted": p.preferences_submitted_at is not None,

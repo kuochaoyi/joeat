@@ -27,7 +27,7 @@ def declare(client, db, name, answers, **kw):
 
 
 def session_with(client, items, strict=False, uid=None):
-    sid = client.post("/sessions", json={"title": "t", "party_size": 2, "location_preset": "yancheng_pu"}).json()["session_id"]
+    sid = client.post("/sessions", json={"title": "t", "party_size": 3, "location_preset": "yancheng_pu"}).json()["session_id"]
     pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": uid or "i-" + uuid.uuid4().hex}).json()["participant_id"]
     client.post(f"/participants/{pid}/constraints", json={"items": items, "strict_allergy": strict})
     client.post(f"/participants/{pid}/preferences", json={"items": [{"cuisine_tag": "台式", "stance": "love"}]})
@@ -131,7 +131,7 @@ def test_strict_allergy_mode_only_passes_restaurants_with_a_confirmed_absence(en
 def test_strict_mode_leaves_everyone_elses_constraints_alone_and_reports_an_empty_result_honestly(env):
     client, db = env
     # a group of two: A strict about peanut, B has only a dislike. Nothing in this fresh database is confirmed-absent for peanut except what we publish.
-    sid = client.post("/sessions", json={"title": "t", "party_size": 2, "location_preset": "yancheng_pu"}).json()["session_id"]
+    sid = client.post("/sessions", json={"title": "t", "party_size": 3, "location_preset": "yancheng_pu"}).json()["session_id"]
     a = client.post(f"/sessions/{sid}/participants", json={"line_user_id": "g-a-" + uuid.uuid4().hex}).json()["participant_id"]
     b = client.post(f"/sessions/{sid}/participants", json={"line_user_id": "g-b-" + uuid.uuid4().hex}).json()["participant_id"]
     client.post(f"/participants/{a}/constraints", json={"items": [{"attribute_code": "egg", "reason": "allergy"}], "strict_allergy": True})
