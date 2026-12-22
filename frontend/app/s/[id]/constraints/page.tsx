@@ -1,5 +1,5 @@
 "use client";
-// 畫面 3：我的限制 — 每題獨立卡片，必須明確作答（「沒有」也是一種回答），重填有防呆確認
+// 畫面 3：我的限制 — 每題獨立卡片，兩題皆選填（沒答視為沒有限制），重填有防呆確認
 import { CheckCircle2, RotateCcw, ShieldCheck, Wallet } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -94,9 +94,7 @@ function Question({
             已答
           </span>
         ) : (
-          <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-extrabold text-brand">
-            請回答
-          </span>
+          <span className="shrink-0 rounded-full bg-chip px-2.5 py-0.5 text-xs font-bold text-muted">選填</span>
         )}
       </div>
 
@@ -129,6 +127,8 @@ export default function ConstraintsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 舊答案讀回來前不能儲存，否則空白表單會覆蓋掉已填的限制
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
     getAttributes().then(setMeta).catch((e) => setError(e.message));
@@ -138,6 +138,7 @@ export default function ConstraintsPage() {
     if (!participant) return;
     getAnswers(participant.participant_id)
       .then((a) => {
+        setLoadState("ready");
         setPrefsDone(a.preferences_submitted);
         if (!a.constraints_submitted) return;
         setWasSubmitted(true);
@@ -160,17 +161,18 @@ export default function ConstraintsPage() {
           setBudget(Math.min(Math.max(a.budget_max_per_person, BUDGET_MIN), BUDGET_MAX));
         }
       })
-      .catch(() => undefined);
+      .catch((e) => {
+        setLoadState("failed");
+        setError(`讀不到你之前的答案，請重新整理再試（${e instanceof Error ? e.message : String(e)}）`);
+      });
   }, [participant]);
 
   const label = (code: string) =>
     meta?.groups.flatMap((g) => g.items).find((i) => i.attribute_code === code)?.label ?? FALLBACK_LABEL[code] ?? code;
-  const doneCount = [ingredient, diet].filter(answered).length;
-  const ready = doneCount === 2;
-  const left = 2 - doneCount;
+  const saveLabel = { loading: "讀取中…", failed: "暫時無法儲存", ready: wasSubmitted ? "更新我的底線" : "下一步：選料理 →" }[loadState];
 
   async function save() {
-    if (!participant || !ready) return;
+    if (!participant || loadState !== "ready") return;
     setBusy(true);
     setError(null);
     try {
@@ -197,24 +199,14 @@ export default function ConstraintsPage() {
       <Back href={`/s/${id}`}>回到聚餐</Back>
       <JourneyHeader current="constraints" />
 
-      <header className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="m-0 flex items-center gap-2 text-2xl font-black text-ink">
-            <ShieldCheck className="h-6 w-6 text-brand" aria-hidden="true" />
-            先告訴我們你的底線
-          </h1>
-          <div className="mt-1.5">
-            <PrivacyNote text="只有你看得到，不會公開給朋友" />
-          </div>
+      <header>
+        <h1 className="m-0 flex items-center gap-2 text-2xl font-black text-ink">
+          <ShieldCheck className="h-6 w-6 text-brand" aria-hidden="true" />
+          先告訴我們你的底線
+        </h1>
+        <div className="mt-1.5">
+          <PrivacyNote text="只有你看得到，不會公開給朋友" />
         </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-full px-3 py-1 text-xs font-black",
-            ready ? "bg-ok-soft text-ok" : "bg-brand-soft text-brand"
-          )}
-        >
-          {doneCount} / 2 題
-        </span>
       </header>
 
       <ErrorBox message={joinError || error} />
@@ -302,10 +294,10 @@ export default function ConstraintsPage() {
           variant="primary"
           className="flex-1"
           onClick={save}
-          disabled={busy || !participant || !ready}
+          disabled={busy || !participant || loadState !== "ready"}
           data-testid="save"
         >
-          {busy ? "儲存中…" : !ready ? `還有 ${left} 題沒答` : wasSubmitted ? "更新我的底線" : "下一步：選料理 →"}
+          {busy ? "儲存中…" : saveLabel}
         </GameButton>
       </BottomBar>
 
