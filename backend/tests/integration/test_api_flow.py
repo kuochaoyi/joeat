@@ -156,10 +156,10 @@ def test_restaurant_detail_shows_evidence_and_never_invents_safety(client):
 
 
 def test_test_fixture_evidence_is_hidden_by_default(db):
-    """seed_restaurants.sql contains 3 clearly fake first-party claims (source 7). They must be invisible unless explicitly enabled."""
-    n = db.scalar(text("SELECT count(*) FROM enrichment.restaurant_attribute_state WHERE state = 'CONFIRMED_ABSENT'"))
+    """seed_restaurants.sql contains 1 clearly fake first-party claim (source 7). It must be invisible unless explicitly enabled."""
+    n = db.scalar(text("SELECT count(*) FROM enrichment.restaurant_attribute_state WHERE attribute_code = 'vegetarian' AND state = 'CONFIRMED_PRESENT'"))
     assert n == 0
-    assert db.scalar(text("SELECT count(*) FROM enrichment.restaurant_attribute_evidence WHERE source_id = 7")) == 3
+    assert db.scalar(text("SELECT count(*) FROM enrichment.restaurant_attribute_evidence WHERE source_id = 7")) == 1
 
 
 def test_meta_endpoints_feed_the_ui(client):

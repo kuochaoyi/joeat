@@ -24,7 +24,7 @@ def test_downgrade_0004_restores_evidence_that_a_demo_declaration_superseded(mer
         claim = client.post("/ops/claims", json={"restaurant_id": str(rid(db, "郭家肉粽")), "is_demo": True}, headers=H).json()["claim_id"]
         assert client.post(f"/ops/claims/{claim}/verify", json={"method": "phone_callback", "note": CALL_NOTE, "claimant_role": "owner"}, headers=H).status_code == 200
         d = svc.start_declaration(db, "merchant-ui", claim)
-        svc.set_item(db, "merchant-ui", d, "peanut", "absent_entire_menu", cross_contact_status="confirmed_none", note=None)
+        svc.set_item(db, "merchant-ui", d, "pork", "absent_entire_menu", cross_contact_status="confirmed_none", note=None)
         svc.set_menu(db, "merchant-ui", d, "https://example.invalid/demo.pdf")
         svc.submit_declaration(db, "merchant-ui", d, "owner", db.scalar(text("SELECT ref.today_tpe()")), "attest-v1")
         r = client.post(f"/ops/declarations/{d}/publish", json={"supersede": True}, headers=H)
@@ -37,7 +37,7 @@ def test_downgrade_0004_restores_evidence_that_a_demo_declaration_superseded(mer
         with psycopg.connect(dsn) as conn:
             return conn.execute(sql).fetchall()
 
-    third_party = "SELECT status FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) WHERE s.source_type <> 'test_fixture' AND e.attribute_code = 'peanut' AND e.restaurant_id = '{}'"
+    third_party = "SELECT status FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) WHERE s.source_type <> 'test_fixture' AND e.attribute_code = 'pork' AND e.restaurant_id = '{}'"
     assert ("superseded",) in q(third_party.format(rid(db, "郭家肉粽")))                       # precondition: the demo declaration really superseded it
     db.close()
     cfg = Config(str(BACKEND / "alembic.ini"))

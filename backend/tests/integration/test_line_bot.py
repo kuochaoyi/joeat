@@ -36,10 +36,10 @@ def test_hash_is_stable_and_not_the_raw_id():
 
 def test_top3_text_never_claims_safety():
     data = {"pool_size": 5, "excluded_count": 1, "top3": [{"rank": 1, "name": "鴨肉珍", "cuisines": ["台式"], "distance_m": 300, "score": {"total": 5},
-                                                          "reasons": ["1/3 人偏好台式"], "warnings": [{"level": "critical", "text": "花生資訊不足，建議向店家確認"}]}]}
+                                                          "reasons": ["1/3 人偏好台式"], "warnings": [{"level": "critical", "text": "生食資訊不足，建議向店家確認"}]}]}
     out = format_progress  # noqa: F841 - imported for coverage of the module
     txt = format_top3("聚餐", data)
-    assert "花生資訊不足" in txt and "不代表安全" in txt and "確認不含" not in txt
+    assert "生食資訊不足" in txt and "不代表安全" in txt and "確認不含" not in txt
 
 
 # ------------------------------------------------------------------ webhook (database + app)
@@ -104,7 +104,7 @@ def test_group_flow_create_share_progress_recommend(client, db, line_env, uniq):
     for who in ("a", "b"):
         pid = client.post(f"/sessions/{sid}/participants", json={"line_user_id": f"{uniq}-{who}", "label": who}).json()["participant_id"]
         if who == "a":
-            client.post(f"/participants/{pid}/constraints", json={"items": [{"attribute_code": "peanut"}]})
+            client.post(f"/participants/{pid}/constraints", json={"items": [{"attribute_code": "raw_food"}]})
             client.post(f"/participants/{pid}/preferences", json={"items": [{"cuisine_tag": "台式", "stance": "love"}]})
             assert "還有" in say(client, "推薦", group=group)[0] or "沒填完" in say(client, "推薦", group=group)[0]
         else:
@@ -113,7 +113,7 @@ def test_group_flow_create_share_progress_recommend(client, db, line_env, uniq):
     prog = say(client, "進度", group=group)[0]
     assert "硬限制：2/2" in prog and "可以輸入「推薦」" in prog
     top = say(client, "推薦", group=group)[0]
-    assert "推薦 Top 3" in top and "花生資訊不足" in top and "不代表安全" in top
+    assert "推薦 Top 3" in top and "生食資訊不足" in top and "不代表安全" in top
     assert say(client, "結果", group=group)[0] == top
     assert "建立聚餐" in say(client, "說明", group=group)[0]
 

@@ -3,6 +3,7 @@
 Revision ID: 0012
 Revises: 0011
 """
+import re
 from pathlib import Path
 
 from alembic import op
@@ -24,7 +25,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     # 補回 ref.constraint_reason 與 participant.strict_allergy 結構（不含已刪除的歷史過敏原明細）
     op.execute(
-        "INSERT INTO ref.constraint_reason (reason, display_name_zh, min_risk_level, constraint_class) "
+        "INSERT INTO ref.constraint_reason (reason, label_zh, min_risk_level, constraint_class) "
         "VALUES ('allergy', '過敏', 'critical', 'safety') ON CONFLICT (reason) DO NOTHING"
     )
     op.execute(
@@ -40,3 +41,9 @@ def downgrade() -> None:
         "ALTER TABLE merchant.incident_report ADD CONSTRAINT incident_report_severity_check "
         "CHECK (severity IN ('allergic_reaction','wrong_info','other'))"
     )
+    # 事故緊急煞車函式還原為 0003 版本（allergic_reaction 會暫停該店所有正向聲明）
+    original = (SQL_DIR / "0003_merchant_declaration.sql").read_text(encoding="utf-8")
+    function = re.search(r"CREATE FUNCTION merchant\.incident_kill_switch\(\).*?END \$\$;", original, re.S).group(0)
+    raw = op.get_bind().connection
+    with raw.cursor() as cur:
+        cur.execute(function.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1))

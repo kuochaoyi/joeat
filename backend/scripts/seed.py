@@ -6,8 +6,8 @@
     python scripts/seed.py --reset --no-fixtures   # PILOT database: real data only, no fake evidence (refuses to wipe real merchant claims)
 
 Seed files (repo-root data/seed, applied in order):
-  01_attribute_seed.sql        evidence states, 17 attributes, 30 decision rules, scoring config v1
-  02_seed_restaurants.sql      30 real PoC restaurants + evidence (+ 3 hidden test-fixture claims)
+  01_attribute_seed.sql        evidence states, 11 attributes, 30 decision rules, scoring config v1
+  02_seed_restaurants.sql      30 real PoC restaurants + evidence (+ 1 hidden test-fixture claim)
   03_seed_extra_hotpot.sql     one more real restaurant (hotpot) corroborated by tax registry + web mention
 By default only restaurants corroborated by a second source are in_pool (15 of 31).
 """

@@ -73,7 +73,7 @@ def test_time_poll_members_choose_the_host_only_sets_the_deadline(client):
     sid = s["session_id"]
     assert s["time_mode"] == "poll" and s["meal_time"] is None and s["time_closed"] is False and s["time_deadline"]
     member = join(client, sid)                                                            # not the host: a random member
-    a, b = join(client, sid), join(client, sid)
+    a, b, c = join(client, sid), join(client, sid), join(client, sid)
     poll = client.get(f"/sessions/{sid}/time-poll", params={"participant_id": a["participant_id"]}).json()
     o = [x["option_id"] for x in poll["options"]]
     assert len(o) == 3 and all(x["count"] == 0 and not x["mine"] for x in poll["options"])
@@ -106,11 +106,12 @@ def test_the_host_can_close_the_poll_and_the_winning_slot_becomes_the_meal_time(
 def test_the_poll_closes_by_itself_at_the_deadline_and_when_everyone_answered(client, db):
     s = make(client, time_mode="poll", time_slots=slots(2), party_size=3)
     sid = s["session_id"]
-    a, b = join(client, sid), join(client, sid)
+    a, b, c = join(client, sid), join(client, sid), join(client, sid)
     o = [x["option_id"] for x in client.get(f"/sessions/{sid}/time-poll").json()["options"]]
     client.put(f"/participants/{a['participant_id']}/time-votes", json={"option_ids": [o[0]]})
     assert client.get(f"/sessions/{sid}/time-poll").json()["closed"] is False
     client.put(f"/participants/{b['participant_id']}/time-votes", json={"option_ids": [o[0], o[1]]})
+    client.put(f"/participants/{c['participant_id']}/time-votes", json={"option_ids": [o[0]]})
     assert client.get(f"/sessions/{sid}/time-poll").json()["closed"] is True               # everyone expected has answered
     s2 = make(client, time_mode="poll", time_slots=slots(2))
     db.execute(text("UPDATE product.dining_session SET time_deadline = now() - interval '1 minute' WHERE session_id = :s"), {"s": s2["session_id"]})
@@ -197,9 +198,9 @@ def test_only_the_host_closes_or_starts_a_vote_and_needs_a_recommendation_first(
 
 
 def test_a_bot_created_session_has_no_host_so_any_member_may_start_the_vote(client):
-    s = client.post("/sessions", json={"title": "bot", "party_size": 2, "location_preset": "yancheng_pu", "line_group_id": "Cgroup-" + uuid.uuid4().hex}).json()
+    s = client.post("/sessions", json={"title": "bot", "party_size": 3, "location_preset": "yancheng_pu", "line_group_id": "Cgroup-" + uuid.uuid4().hex}).json()
     sid = s["session_id"]
-    members = [join(client, sid) for _ in range(2)]
+    members = [join(client, sid) for _ in range(3)]
     for p in members:
         client.post(f"/participants/{p['participant_id']}/constraints", json={"items": []})
         client.post(f"/participants/{p['participant_id']}/preferences", json={"items": []})

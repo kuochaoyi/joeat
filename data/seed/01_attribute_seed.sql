@@ -30,17 +30,9 @@ INSERT INTO ref.evidence_state_basis_rule (state, basis) VALUES
 ('CONFIRMED_ABSENT','official_menu'), ('CONFIRMED_ABSENT','restaurant_declaration'),
 ('UNKNOWN','no_information_found');
 
--- ---------------------------------------------------------------- attribute dictionary (19: 17 food attributes + 2 group needs)
+-- ---------------------------------------------------------------- attribute dictionary (11: 9 food attributes + 2 group needs)
 INSERT INTO ref.attribute (attribute_code, display_name_zh, attribute_type, risk_level, description, default_unknown_behavior, sort_order) VALUES
-('peanut',     '花生',   'avoid',   'critical', '花生及花生製品（含土豆粽等以花生入菜者）。過敏原。',                         'warn_critical', 10),
-('tree_nut',   '堅果',   'avoid',   'critical', '樹生堅果（核桃、杏仁、腰果、榛果等）。過敏原。',                              'warn_critical', 11),
-('shellfish',  '甲殼類／貝類', 'avoid', 'critical', '蝦、蟹、貝類、頭足類以外的甲殼與軟體動物。過敏原；蟹／蝦／蛤蜊皆屬之。',        'warn_critical', 12),
-('milk',       '乳製品', 'avoid',   'critical', '牛奶及乳製品（含奶油、起司、鮮奶）。過敏原。',                               'warn_critical', 13),
-('egg',        '蛋',     'avoid',   'critical', '蛋及蛋製品（蛋餅、蛋糕、美乃滋等）。過敏原。',                               'warn_critical', 14),
-('sesame',     '芝麻',   'avoid',   'critical', '芝麻及芝麻製品（芝麻糊、麻油除外與否須另述）。過敏原。',                       'warn_critical', 15),
-('soy',        '大豆',   'avoid',   'critical', '大豆及豆製品（豆漿、豆花、豆腐、醬油）。過敏原。',                            'warn_critical', 16),
-('gluten',     '麩質',   'avoid',   'critical', '含麩質穀物（小麥、大麥、裸麥）。乳糜瀉或過敏者使用；與 gluten_free 為不同方向。',  'warn_critical', 17),
-('seafood',    '海鮮',   'avoid',   'high',     '魚類與海鮮整體。shellfish 為其子集；魚類過敏者也使用此項。',                    'warn',          20),
+('seafood',    '海鮮',   'avoid',   'high',     '魚類與海鮮整體（含蝦蟹貝類）。',                    'warn',          20),
 ('beef',       '牛肉',   'avoid',   'high',     '牛肉及牛肉製品（含牛肉湯底）。信仰或飲食原因。',                              'warn',          21),
 ('pork',       '豬肉',   'avoid',   'high',     '豬肉及豬肉製品（含豬油、豬骨湯底）。信仰或飲食原因。',                         'warn',          22),
 ('raw_food',   '生食',   'avoid',   'high',     '生魚片、生蛋、半熟食等未完全加熱食物。孕婦、免疫低下者使用。',                  'warn',          23),
@@ -52,11 +44,11 @@ INSERT INTO ref.attribute (attribute_code, display_name_zh, attribute_type, risk
 ('pets_allowed','可攜寵物', 'require', 'normal',   '客人可以帶寵物入內用餐（室內座位）。由發起人在聚餐層級選擇「有人帶寵物」；店家明確不可才排除，未知只警示。', 'note', 50),
 ('kid_friendly','親子友善', 'require', 'normal',   '有提供兒童座椅或兒童餐。由發起人在聚餐層級選擇「有人帶小孩」；永遠只警示，不排除。',                    'note', 51);
 
-INSERT INTO ref.attribute_implication (sub_attr, super_attr) VALUES ('shellfish', 'seafood'), ('vegan', 'vegetarian');
+INSERT INTO ref.attribute_implication (sub_attr, super_attr) VALUES ('vegan', 'vegetarian');
 
 -- ---------------------------------------------------------------- why a participant has a constraint (raises, never lowers, the risk level)
 INSERT INTO ref.constraint_reason (reason, min_risk_level, label_zh) VALUES
-('allergy', 'critical', '過敏'), ('medical', 'critical', '醫療／健康'), ('religion', 'high', '宗教'),
+('medical', 'critical', '醫療／健康'), ('religion', 'high', '宗教'),
 ('belief_diet', 'high', '信念／飲食方式'), ('dislike', 'normal', '絕對不吃（口味）'), ('unspecified', 'normal', '未說明');
 
 -- ---------------------------------------------------------------- decision rules (30 = 2 types x 3 risk levels x 5 states)
@@ -116,7 +108,7 @@ INSERT INTO ref.evidence_state_basis_rule (state, basis) VALUES ('LIKELY_ABSENT'
 
 -- ---------------------------------------------------------------- safety vs preference (columns added by migration 0003)
 -- Class belongs to the CONSTRAINT: the participant's reason decides; "unspecified" falls back to the attribute default.
-UPDATE ref.attribute SET default_constraint_class = 'safety' WHERE attribute_code IN ('peanut','tree_nut','shellfish','milk','egg','sesame','soy','gluten','gluten_free');
-UPDATE ref.constraint_reason SET constraint_class = 'safety' WHERE reason IN ('allergy','medical','religion');
+UPDATE ref.attribute SET default_constraint_class = 'safety' WHERE attribute_code = 'gluten_free';
+UPDATE ref.constraint_reason SET constraint_class = 'safety' WHERE reason IN ('medical','religion');
 
 COMMIT;

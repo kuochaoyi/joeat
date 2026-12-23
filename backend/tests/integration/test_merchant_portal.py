@@ -54,7 +54,7 @@ def test_form_spec_covers_exactly_the_attributes_the_engine_knows_and_defaults_t
     spec = client.get("/merchant/form-spec").json()
     codes = [i["attribute_code"] for sec in spec["sections"] for i in sec["items"]]
     assert sorted(codes) == sorted(r[0] for r in db.execute(text("SELECT attribute_code FROM ref.attribute WHERE is_active")))
-    assert [s["key"] for s in spec["sections"]] == ["allergens", "ingredients", "diets", "needs"]       # the safety-critical questions come first; the group-need questions (pet / child) last
+    assert [s["key"] for s in spec["sections"]] == ["ingredients", "diets", "needs"]                    # the group-need questions (pet / child) come last
     assert spec["default_answer"] == "not_sure"
     for sec in spec["sections"]:
         for it in sec["items"]:
@@ -69,11 +69,11 @@ def test_nothing_the_merchant_reads_promises_safety(env):
     """Decision D2: the form, the attestation and every preview sentence state facts; they never use the forbidden words."""
     client, db = env
     blob = json.dumps(client.get("/merchant/form-spec").json(), ensure_ascii=False) + form.ATTESTATION_TEXT
-    sample = {"attribute_type": "avoid", "cross_contact_status": "confirmed_none", "presence_extent": None, "capped_by_cross_contact": False, "attribute_code": "peanut"}
+    sample = {"attribute_type": "avoid", "cross_contact_status": "confirmed_none", "presence_extent": None, "capped_by_cross_contact": False, "attribute_code": "raw_food"}
     from datetime import date
     for st in ("CONFIRMED_ABSENT", "LIKELY_ABSENT", "CONFIRMED_PRESENT", "LIKELY_PRESENT"):
         for capped in (False, True):
-            for code, typ in (("peanut", "avoid"), ("halal", "require")):
+            for code, typ in (("raw_food", "avoid"), ("halal", "require")):
                 blob += form.describe({**sample, "new_state": st, "capped_by_cross_contact": capped, "attribute_code": code, "attribute_type": typ}, date(2026, 11, 4))["text"]
     blob += form.describe({**sample, "new_state": "CONFIRMED_ABSENT", "attribute_type": "require", "attribute_code": "vegan"}, date(2026, 11, 4))["text"]
     assert not [w for w in form.FORBIDDEN_WORDS if w in blob], [w for w in form.FORBIDDEN_WORDS if w in blob]
@@ -130,36 +130,36 @@ def test_full_path_from_the_merchant_form_to_a_confirmed_claim_in_the_recommenda
     client, db = env
     token, cid = invite(client, db, "鴨肉珍")
     d = client.post("/merchant/declaration", headers=T(token))
-    assert d.status_code == 201 and d.json()["status"] == "draft" and len(d.json()["items"]) == 19
+    assert d.status_code == 201 and d.json()["status"] == "draft" and len(d.json()["items"]) == 11
     assert {i["answer"] for i in d.json()["items"]} == {"not_sure"} and {i["cross_contact_status"] for i in d.json()["items"]} == {"unknown"}
     assert client.post("/merchant/declaration", headers=T(token)).json()["declaration_id"] == d.json()["declaration_id"], "starting twice returns the open draft"
 
-    fill(client, token, {"peanut": ("absent_entire_menu", "confirmed_none", "炒鍋每日清洗"), "pork": "present_in_most_dishes", "halal": ("offered", "unknown", None, "HALAL-0001")},
+    fill(client, token, {"raw_food": ("absent_entire_menu", "confirmed_none", "炒鍋每日清洗"), "pork": "present_in_most_dishes", "halal": ("offered", "unknown", None, "HALAL-0001")},
          menu="https://example.invalid/menu.pdf")
     saved = client.get("/merchant/declaration", headers=T(token)).json()
-    assert {i["attribute_code"]: i["answer"] for i in saved["items"] if i["answer"] != "not_sure"} == {"peanut": "absent_entire_menu", "pork": "present_in_most_dishes", "halal": "offered"}
+    assert {i["attribute_code"]: i["answer"] for i in saved["items"] if i["answer"] != "not_sure"} == {"raw_food": "absent_entire_menu", "pork": "present_in_most_dishes", "halal": "offered"}
     assert saved["menu_url"] == "https://example.invalid/menu.pdf"
 
     pv = client.get("/merchant/declaration/preview", headers=T(token)).json()
     lines = {x["attribute_code"]: x for x in pv["lines"]}
     today = db.scalar(text("SELECT ref.today_tpe()"))
-    assert lines["peanut"]["text"] == f"店家於 {today} 聲明其目前菜單未使用花生；共用設備：確認無共用。" and lines["peanut"]["effect"] == "confirmed"
+    assert lines["raw_food"]["text"] == f"店家於 {today} 聲明其目前菜單未使用生食；共用設備：確認無共用。" and lines["raw_food"]["effect"] == "confirmed"
     assert lines["pork"]["text"] == "店家聲明大部分餐點含有豬肉。" and lines["pork"]["effect"] == "contains"
     assert lines["halal"]["effect"] == "confirmed" and pv["counts"] == {"confirmed": 2, "possible": 0, "contains": 1}
     assert "資訊不足" in pv["unanswered_note"]
-    assert state(db, "鴨肉珍", "peanut") == "UNKNOWN", "nothing is evidence before a reviewer publishes it"
+    assert state(db, "鴨肉珍", "raw_food") == "UNKNOWN", "nothing is evidence before a reviewer publishes it"
 
     assert submit(client, token, db, accepted=False).status_code == 422
     assert submit(client, token, db, version="attest-v-old").status_code == 409
     ok = submit(client, token, db)
     assert ok.status_code == 200 and ok.json()["status"] == "submitted" and ok.json()["editable"] is False and ok.json()["declared_role"] == "owner"
-    assert client.put("/merchant/declaration/items", json={"items": [{"attribute_code": "peanut", "answer": "not_sure"}]}, headers=T(token)).status_code == 409
+    assert client.put("/merchant/declaration/items", json={"items": [{"attribute_code": "raw_food", "answer": "not_sure"}]}, headers=T(token)).status_code == 409
     assert submit(client, token, db).status_code == 409
 
     queue = client.get("/ops/declarations", params={"status": "submitted"}, headers=H).json()["declarations"]
     did = next(x["declaration_id"] for x in queue if x["restaurant"] == "鴨肉珍")
     assert client.post(f"/ops/declarations/{did}/publish", headers=H).status_code == 200
-    row, resp = engine(client, db, "鴨肉珍", "peanut")
+    row, resp = engine(client, db, "鴨肉珍", "raw_food")
     assert row == ("CONFIRMED_ABSENT", "PASS", "none", True, "official_menu"), "a real (non-demo) claim is visible to the engine with no flag"
     assert resp["test_evidence_enabled"] is False
     assert state(db, "鴨肉珍", "halal") == "CONFIRMED_PRESENT" and state(db, "鴨肉珍", "pork") == "CONFIRMED_PRESENT"
@@ -169,15 +169,9 @@ def test_preview_tells_the_merchant_when_an_answer_will_not_count_as_confirmed(e
     client, db = env
     token, _ = invite(client, db, "田記豆漿", method="official_channel_message")                         # basic verification
     client.post("/merchant/declaration", headers=T(token))
-    fill(client, token, {"egg": ("absent_entire_menu", "confirmed_none")})
+    fill(client, token, {"raw_food": ("absent_entire_menu", "confirmed_none")})
     line = client.get("/merchant/declaration/preview", headers=T(token)).json()["lines"][0]
-    assert line["effect"] == "possible" and "未確認含有蛋" in line["text"] and "尚未完成進一步驗證" in line["text"]
-    token2, _ = invite(client, db, "小韓國")
-    client.post("/merchant/declaration", headers=T(token2))
-    fill(client, token2, {"sesame": ("absent_entire_menu", "possible"), "soy": ("absent_entire_menu", "confirmed_shared")})
-    lines = {x["attribute_code"]: x for x in client.get("/merchant/declaration/preview", headers=T(token2)).json()["lines"]}
-    assert lines["sesame"]["effect"] == "possible" and "共用設備尚未確認無共用" in lines["sesame"]["text"]
-    assert lines["soy"]["effect"] == "contains" and "共用設備" in lines["soy"]["text"] and "視為可能含有大豆" in lines["soy"]["text"]
+    assert line["effect"] == "possible" and "未確認含有生食" in line["text"] and "尚未完成進一步驗證" in line["text"]
 
 
 def test_bad_input_is_rejected(env):
@@ -185,10 +179,10 @@ def test_bad_input_is_rejected(env):
     token, _ = invite(client, db, "大智羊肉")
     client.post("/merchant/declaration", headers=T(token))
     put = lambda items: client.put("/merchant/declaration/items", json={"items": items}, headers=T(token))   # noqa: E731
-    assert put([{"attribute_code": "peanut", "answer": "offered"}]).status_code == 409                          # not valid for an avoid-type attribute (database rule)
+    assert put([{"attribute_code": "raw_food", "answer": "offered"}]).status_code == 409                          # not valid for an avoid-type attribute (database rule)
     assert put([{"attribute_code": "vegan", "answer": "absent_entire_menu"}]).status_code == 409
     assert put([{"attribute_code": "unobtainium", "answer": "not_sure"}]).status_code == 422
-    assert put([{"attribute_code": "peanut", "answer": "definitely"}]).status_code == 422
+    assert put([{"attribute_code": "raw_food", "answer": "definitely"}]).status_code == 422
     assert client.put("/merchant/declaration/menu", json={"menu_url": "javascript:alert(1)"}, headers=T(token)).status_code == 422
     r = client.post("/merchant/declaration/submit", json={"role": "owner", "menu_as_of": "2999-01-01", "accepted": True, "attestation_version": form.ATTESTATION_VERSION}, headers=T(token))
     assert r.status_code == 409 and "menu_as_of" in r.json()["message"]
@@ -199,13 +193,13 @@ def test_sent_back_for_information_the_merchant_can_edit_and_resubmit(env):
     client, db = env
     token, cid = invite(client, db, "九記 鹽埕食糖水")
     client.post("/merchant/declaration", headers=T(token))
-    fill(client, token, {"gluten": "absent_entire_menu"})
+    fill(client, token, {"raw_food": "absent_entire_menu"})
     assert submit(client, token, db).status_code == 200
     did = client.get("/merchant/declaration", headers=T(token)).json()["declaration_id"]
     client.post(f"/ops/declarations/{did}/needs-info", json={"note": "請附上最新菜單連結"}, headers=H)
     me = client.get("/merchant/me", headers=T(token)).json()["declaration"]
     assert me["status"] == "needs_info" and me["review_note"] == "請附上最新菜單連結" and me["editable"] is True
-    fill(client, token, {"gluten": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/m.pdf")
+    fill(client, token, {"raw_food": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/m.pdf")
     assert submit(client, token, db).json()["status"] == "submitted"
 
 
@@ -229,21 +223,21 @@ def test_demo_declarations_are_invisible_to_the_engine_unless_the_flag_is_on_and
         token, cid = invite(client, db, "大溝頂虱目魚米粉湯", is_demo=True)
         assert client.get("/merchant/me", headers=T(token)).json()["demo"] is True
         client.post("/merchant/declaration", headers=T(token))
-        fill(client, token, {"milk": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/demo.pdf")
+        fill(client, token, {"raw_food": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/demo.pdf")
         assert submit(client, token, db).status_code == 200
         did = client.get("/merchant/declaration", headers=T(token)).json()["declaration_id"]
         assert client.post(f"/ops/declarations/{did}/publish", headers=H).status_code == 200
-        src = db.scalar(text("SELECT s.source_type FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) WHERE e.declaration_id = :d AND e.attribute_code = 'milk'"), {"d": did})
+        src = db.scalar(text("SELECT s.source_type FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) WHERE e.declaration_id = :d AND e.attribute_code = 'raw_food'"), {"d": did})
         assert src == "test_fixture", "demo claims publish into the TEST source, never the real first-party source"
 
-        row, resp = engine(client, db, "大溝頂虱目魚米粉湯", "milk")                        # flag ON: the engine sees it, and says so
+        row, resp = engine(client, db, "大溝頂虱目魚米粉湯", "raw_food")                        # flag ON: the engine sees it, and says so
         assert row[:2] == ("CONFIRMED_ABSENT", "PASS") and resp["test_evidence_enabled"] is True
 
         monkeypatch.setenv("ALLOW_TEST_EVIDENCE", "false")
         get_settings.cache_clear()
-        row, resp = engine(client, db, "大溝頂虱目魚米粉湯", "milk")                        # flag OFF: as if it never happened
+        row, resp = engine(client, db, "大溝頂虱目魚米粉湯", "raw_food")                        # flag OFF: as if it never happened
         assert row[:3] == ("UNKNOWN", "WARN", "critical") and resp["test_evidence_enabled"] is False
-        assert db.scalar(text("SELECT count(*) FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) WHERE s.source_type = 'first_party' AND e.attribute_code = 'milk' AND e.restaurant_id = :r"),
+        assert db.scalar(text("SELECT count(*) FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) WHERE s.source_type = 'first_party' AND e.attribute_code = 'raw_food' AND e.restaurant_id = :r"),
                          {"r": rid(db, "大溝頂虱目魚米粉湯")}) == 0, "no real first-party row was ever written"
     finally:
         get_settings.cache_clear()
@@ -257,18 +251,18 @@ def test_a_demo_declaration_does_not_touch_real_first_party_evidence(env, monkey
     try:
         # a REAL strong declaration for 大智羊肉 first
         from tests.integration._merchant_helpers import submitted_declaration
-        _, real = submitted_declaration(client, db, "大智羊肉", {"tree_nut": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/real.pdf")
+        _, real = submitted_declaration(client, db, "大智羊肉", {"raw_food": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/real.pdf")
         client.post(f"/ops/declarations/{real}/publish", headers=H)
-        assert state(db, "大智羊肉", "tree_nut") == "CONFIRMED_ABSENT"
+        assert state(db, "大智羊肉", "raw_food") == "CONFIRMED_ABSENT"
         # then a DEMO declaration for the same restaurant that says something different
         token, _ = invite(client, db, "大智羊肉", is_demo=True)
         client.post("/merchant/declaration", headers=T(token))
-        fill(client, token, {"sesame": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/demo.pdf")
+        fill(client, token, {"offal": ("absent_entire_menu", "confirmed_none")}, menu="https://example.invalid/demo.pdf")
         submit(client, token, db)
         did = client.get("/merchant/declaration", headers=T(token)).json()["declaration_id"]
         assert client.post(f"/ops/declarations/{did}/publish", headers=H).status_code == 200
         real_status = db.scalar(text("SELECT e.status FROM enrichment.restaurant_attribute_evidence e JOIN ref.data_source s USING (source_id) "
-                                     "WHERE s.source_type = 'first_party' AND e.attribute_code = 'tree_nut' AND e.restaurant_id = :r"), {"r": rid(db, "大智羊肉")})
+                                     "WHERE s.source_type = 'first_party' AND e.attribute_code = 'raw_food' AND e.restaurant_id = :r"), {"r": rid(db, "大智羊肉")})
         assert real_status == "active", "the demo declaration must not retire real evidence (even though it did not re-assert tree_nut)"
     finally:
         get_settings.cache_clear()
