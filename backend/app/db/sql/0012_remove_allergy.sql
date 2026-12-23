@@ -43,8 +43,6 @@ DELETE FROM merchant.declaration_item
 ALTER TABLE merchant.declaration_item ENABLE TRIGGER item_guard_trg;
 DELETE FROM enrichment.restaurant_attribute_evidence
   WHERE attribute_code IN ('peanut','tree_nut','shellfish','milk','egg','sesame','soy','gluten');
-DELETE FROM enrichment.restaurant_attribute_state
-  WHERE attribute_code IN ('peanut','tree_nut','shellfish','milk','egg','sesame','soy','gluten');
 DELETE FROM ref.attribute_implication
   WHERE sub_attr IN ('peanut','tree_nut','shellfish','milk','egg','sesame','soy','gluten')
      OR super_attr IN ('peanut','tree_nut','shellfish','milk','egg','sesame','soy','gluten');
