@@ -15,6 +15,9 @@ import {
   setOpsAuth,
 } from "@/lib/opsApi";
 
+// 開發模式只需輸入密碼，稽核姓名固定為 admin；正式建置仍要求姓名。
+const PASSWORD_ONLY = process.env.NODE_ENV === "development";
+
 function safeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/ops") || raw.startsWith("/ops/login")) {
     return "/ops";
@@ -28,7 +31,7 @@ function OpsLoginForm() {
   const nextPath = safeNextPath(searchParams.get("next"));
 
   const [key, setKey] = useState("");
-  const [user, setUser] = useState("");
+  const [user, setUser] = useState(PASSWORD_ONLY ? "admin" : "");
   const [showKey, setShowKey] = useState(false);
   const [admins, setAdmins] = useState<LocalAdminRecord[]>([]);
   const [busy, setBusy] = useState(false);
@@ -97,7 +100,9 @@ function OpsLoginForm() {
           className="space-y-4 rounded-3xl border-2 border-line bg-surface p-6 shadow-card"
         >
           <p className="m-0 rounded-2xl bg-chip px-3.5 py-2.5 text-xs leading-relaxed text-muted">
-            目前為試辦階段存取控制：使用共用金鑰驗證，您的姓名將寫入稽核紀錄，憑證僅保留於此瀏覽器分頁（sessionStorage）。
+            {PASSWORD_ONLY
+              ? "開發模式：只需輸入密碼，稽核紀錄姓名固定為 admin，憑證僅保留於此瀏覽器分頁（sessionStorage）。"
+              : "目前為試辦階段存取控制：使用共用金鑰驗證，您的姓名將寫入稽核紀錄，憑證僅保留於此瀏覽器分頁（sessionStorage）。"}
           </p>
 
           <div>
@@ -127,40 +132,42 @@ function OpsLoginForm() {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="ops-user" className="mb-1.5 flex items-center gap-1.5 text-sm font-extrabold text-ink">
-              <UserCheck className="h-4 w-4 text-brand" aria-hidden="true" />
-              管理員姓名
-            </label>
-            <input
-              id="ops-user"
-              type="text"
-              autoComplete="name"
-              required
-              minLength={2}
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-              placeholder="例如：審核員小明（至少 2 字）"
-              className="h-12 w-full rounded-2xl border-2 border-line bg-bg px-3.5 text-sm font-semibold text-ink transition focus:border-brand focus:bg-surface focus:outline-none"
-            />
-            {admins.length > 0 && (
-              <div className="mt-2">
-                <span className="mb-1 block text-[0.72rem] font-bold text-muted">快速選取啟用中的管理員：</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {admins.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => setUser(a.name)}
-                      className="rounded-full border border-line bg-chip px-2.5 py-1 text-xs font-bold text-ink transition hover:border-brand hover:text-brand cursor-pointer"
-                    >
-                      {a.name}
-                    </button>
-                  ))}
+          {!PASSWORD_ONLY && (
+            <div>
+              <label htmlFor="ops-user" className="mb-1.5 flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                <UserCheck className="h-4 w-4 text-brand" aria-hidden="true" />
+                管理員姓名
+              </label>
+              <input
+                id="ops-user"
+                type="text"
+                autoComplete="name"
+                required
+                minLength={2}
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+                placeholder="例如：審核員小明（至少 2 字）"
+                className="h-12 w-full rounded-2xl border-2 border-line bg-bg px-3.5 text-sm font-semibold text-ink transition focus:border-brand focus:bg-surface focus:outline-none"
+              />
+              {admins.length > 0 && (
+                <div className="mt-2">
+                  <span className="mb-1 block text-[0.72rem] font-bold text-muted">快速選取啟用中的管理員：</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {admins.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => setUser(a.name)}
+                        className="rounded-full border border-line bg-chip px-2.5 py-1 text-xs font-bold text-ink transition hover:border-brand hover:text-brand cursor-pointer"
+                      >
+                        {a.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           <ErrorBox message={error} />
 
